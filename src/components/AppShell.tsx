@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { hasCompletedOnboarding, Onboarding } from './Onboarding';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useWaka } from '../storage/WakaContext';
 import {
@@ -30,9 +31,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const navigate = useNavigate();
 
   const onGuidedPage = location.pathname === '/guided';
+  const [showOnboarding, setShowOnboarding] = useState(() => !hasCompletedOnboarding());
 
   return (
     <div className="app-shell">
+      {showOnboarding && <Onboarding onDone={() => setShowOnboarding(false)} />}
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>

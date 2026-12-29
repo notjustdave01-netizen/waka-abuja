@@ -1207,3 +1207,49 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- First-run onboarding ---------- */
+.onboard-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(8, 42, 35, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--space-4);
+}
+.onboard-sheet {
+  width: 100%;
+  max-width: 420px;
+  background: var(--waka-canvas);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-shadow: var(--shadow-md);
+  animation: onboard-rise var(--dur-normal) var(--ease-standard);
+}
+.onboard-art { width: 100%; height: auto; max-height: 160px; }
+.onboard-title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  line-height: 1.2;
+  color: var(--waka-ink);
+  outline: none;
+}
+.onboard-body { color: var(--waka-ink-secondary); line-height: 1.5; }
+.onboard-dots { display: flex; gap: 6px; justify-content: center; }
+.onboard-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--waka-sage-strong); }
+.onboard-dot--active { width: 22px; background: var(--waka-forest); }
+@media (min-width: 900px) {
+  .onboard-backdrop { align-items: center; }
+}
+@keyframes onboard-rise {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onboard-sheet { animation: none; }
+}

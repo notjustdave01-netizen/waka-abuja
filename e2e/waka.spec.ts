@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('waka_v3_onboarded', '1'));
+  });
+
   test('has no horizontal overflow across mobile and desktop viewports', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: /where we dey go today/i })).toBeVisible();

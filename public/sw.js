@@ -1,5 +1,5 @@
-const CACHE_NAME = 'waka-abuja-shell-v3';
-const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/waka-icon.svg'];
+const CACHE_NAME = 'waka-abuja-shell-v4';
+const SHELL_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/waka-icon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
