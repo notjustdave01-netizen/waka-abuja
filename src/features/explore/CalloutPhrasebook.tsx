@@ -126,7 +126,7 @@ export const CalloutPhrasebook: React.FC = () => {
                   <span className="field-label" style={{ display: 'block', marginBottom: 2 }}>
                     CALL OUT
                   </span>
-                  <strong style={{ fontSize: '1.12rem', color: 'var(--waka-forest)' }}>
+                  <strong style={{ fontSize: '1.12rem', color: 'var(--waka-accent)' }}>
                     &ldquo;{seg.destinationCall}&rdquo;
                   </strong>
                 </div>

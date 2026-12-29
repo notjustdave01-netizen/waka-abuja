@@ -6,8 +6,10 @@ import {
   BookmarkIcon,
   CommunityIcon,
   MapIcon,
+  MoonIcon,
   ProfileIcon,
   RouteIcon,
+  SunIcon,
 } from './Icons';
 
 const NAV_ITEMS = [
@@ -21,6 +23,7 @@ const NAV_ITEMS = [
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     preferences,
+    updatePreferences,
     setDataMode,
     isOnline,
     storageError,
@@ -32,6 +35,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const onGuidedPage = location.pathname === '/guided';
   const [showOnboarding, setShowOnboarding] = useState(() => !hasCompletedOnboarding());
+
+  const isDark =
+    preferences.theme === 'dark' ||
+    (preferences.theme === 'system' &&
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+  const toggleTheme = () => {
+    updatePreferences({ theme: isDark ? 'light' : 'dark' });
+  };
 
   return (
     <div className="app-shell">
@@ -68,6 +82,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
 
         <div className="sidebar-footer">
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            style={{ width: '100%', justifyContent: 'flex-start', paddingLeft: 12 }}
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to Day mode' : 'Switch to Dark mode'}
+          >
+            {isDark ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+            <span>{isDark ? 'Day mode' : 'Dark mode'}</span>
+          </button>
           <div className="row-wrap">
             <span
               className={`status-pill ${
@@ -104,6 +128,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             >
               {preferences.dataMode === 'demo' ? 'Demo data' : 'Verified'}
             </span>
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to Day mode' : 'Switch to Dark mode'}
+              title={isDark ? 'Switch to Day mode' : 'Switch to Dark mode'}
+            >
+              {isDark ? <SunIcon size={17} /> : <MoonIcon size={17} />}
+            </button>
           </div>
         </header>
 

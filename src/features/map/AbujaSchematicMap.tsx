@@ -12,11 +12,11 @@ interface AbujaSchematicMapProps {
 }
 
 const MODE_COLORS: Record<TransportMode, string> = {
-  bus: '#123D32',
-  shuttle: '#1E5D8C',
-  keke: '#9A5B13',
-  walking: '#52675E',
-  car_hailing: '#3D3558',
+  bus: 'var(--mode-bus)',
+  shuttle: 'var(--mode-shuttle)',
+  keke: 'var(--mode-keke)',
+  walking: 'var(--mode-walk)',
+  car_hailing: 'var(--mode-hail)',
 };
 
 const BASE_VIEWBOX = { x: 40, y: 20, w: 860, h: 640 };
@@ -135,14 +135,21 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
           role="img"
           aria-label="Schematic map of Abuja transit corridors and boarding hubs"
         >
+          <defs>
+            <pattern id="waka-map-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+              <circle cx="16" cy="16" r="1.2" fill="var(--map-grid)" />
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="1000" height="700" fill="url(#waka-map-grid)" />
+
           {/* Subtle corridor labels for orientation */}
-          <text x="85" y="55" fill="#7D8F87" fontSize="12" fontWeight="700">
+          <text x="85" y="55" fill="var(--map-zone-label)" fontSize="11" fontWeight="700" letterSpacing="1">
             KUBWA EXPRESSWAY AXIS (NW)
           </text>
-          <text x="72" y="635" fill="#7D8F87" fontSize="12" fontWeight="700">
+          <text x="72" y="635" fill="var(--map-zone-label)" fontSize="11" fontWeight="700" letterSpacing="1">
             AIRPORT ROAD CORRIDOR (SW)
           </text>
-          <text x="640" y="340" fill="#7D8F87" fontSize="12" fontWeight="700">
+          <text x="640" y="340" fill="var(--map-zone-label)" fontSize="11" fontWeight="700" letterSpacing="1">
             CENTRAL DISTRICT
           </text>
 
@@ -162,10 +169,10 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
                 y1={from.schematic.y + offset}
                 x2={to.schematic.x + offset}
                 y2={to.schematic.y + offset}
-                stroke={isHighlighted ? '#F4D84B' : MODE_COLORS[seg.mode]}
+                stroke={isHighlighted ? 'var(--waka-yellow)' : MODE_COLORS[seg.mode]}
                 strokeWidth={isHighlighted ? 7 : 3}
                 strokeDasharray={seg.mode === 'keke' ? '6 4' : undefined}
-                strokeOpacity={dimmed ? 0.2 : 0.85}
+                strokeOpacity={dimmed ? 0.2 : 0.88}
                 strokeLinecap="round"
               />
             );
@@ -179,7 +186,7 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
               y1={leg.fromStop.schematic.y}
               x2={leg.toStop.schematic.x}
               y2={leg.toStop.schematic.y}
-              stroke={leg.type === 'transfer_walk' ? '#52675E' : MODE_COLORS[leg.mode]}
+              stroke={leg.type === 'transfer_walk' ? 'var(--mode-walk)' : MODE_COLORS[leg.mode]}
               strokeWidth={leg.type === 'transfer_walk' ? 3 : 4}
               strokeDasharray={leg.type === 'transfer_walk' ? '4 4' : undefined}
               strokeLinecap="round"
@@ -188,7 +195,13 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
 
           {/* Location nodes (clickable) */}
           {ABUJA_LOCATIONS.map((loc) => {
-            const covered = dataMode === 'demo' ? loc.hasDemoCoverage : loc.hasVerifiedCoverage;
+            const covered =
+              dataMode === 'demo'
+                ? loc.hasDemoCoverage
+                : loc.hasVerifiedCoverage ||
+                  dataset.segments.some(
+                    (s) => loc.stopIds.includes(s.fromStopId) || loc.stopIds.includes(s.toStopId)
+                  );
             const isOrigin = selectedJourney?.origin.id === loc.id;
             const isDest = selectedJourney?.destination.id === loc.id;
             const isSelected = selectedLocId === loc.id;
@@ -217,9 +230,9 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
                 {/* Selection ring */}
                 {(isSelected || isOrigin || isDest) && (
                   <circle
-                    r="14"
-                    fill={isOrigin || isDest ? 'rgba(244, 216, 75, 0.45)' : 'rgba(18, 61, 50, 0.16)'}
-                    stroke={isOrigin || isDest ? '#123D32' : '#123D32'}
+                    r="15"
+                    fill={isOrigin || isDest ? 'rgba(244, 216, 75, 0.35)' : 'var(--waka-accent-soft)'}
+                    stroke={isOrigin || isDest ? 'var(--waka-yellow)' : 'var(--map-node-stroke)'}
                     strokeWidth="2"
                   />
                 )}
@@ -229,29 +242,29 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
                   r={covered ? 8 : 5}
                   fill={
                     isOrigin || isDest
-                      ? '#F4D84B'
+                      ? 'var(--waka-yellow)'
                       : isTransferLoc
-                        ? '#FFFFFF'
+                        ? 'var(--waka-surface)'
                         : covered
-                          ? '#123D32'
-                          : '#C2CEC7'
+                          ? 'var(--map-node-stroke)'
+                          : 'var(--map-node-idle)'
                   }
                   stroke={
                     isTransferLoc
-                      ? '#9A5B13'
+                      ? 'var(--mode-keke)'
                       : covered
-                        ? '#082A23'
-                        : '#8B9C94'
+                        ? 'var(--waka-surface)'
+                        : 'var(--map-zone-label)'
                   }
-                  strokeWidth={isTransferLoc ? 3.5 : 2}
+                  strokeWidth={isTransferLoc ? 3.5 : 2.5}
                 />
 
                 {/* Label */}
                 <text
                   x="0"
-                  y={covered ? -14 : -10}
+                  y={covered ? -15 : -11}
                   textAnchor="middle"
-                  fill={hasActiveStop || covered ? '#15251F' : '#6F8279'}
+                  fill={hasActiveStop || covered ? 'var(--map-node-text)' : 'var(--map-node-text-muted)'}
                   fontSize={covered ? '13' : '11'}
                   fontWeight={isOrigin || isDest || hasActiveStop ? '800' : covered ? '700' : '500'}
                 >

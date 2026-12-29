@@ -48,7 +48,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--waka-forest);
+  outline: 3px solid var(--waka-accent);
   outline-offset: 2px;
 }
 
@@ -361,7 +361,7 @@ button {
 .btn--danger {
   background: var(--waka-danger-bg);
   color: var(--waka-danger-ink);
-  border-color: #E7B8B4;
+  border-color: var(--waka-danger-border);
 }
 
 .btn--sm {
@@ -448,8 +448,8 @@ button {
 }
 
 .badge--easiest {
-  background: #E4EEF6;
-  color: #16486E;
+  background: var(--waka-fastest-bg);
+  color: var(--waka-fastest-ink);
 }
 
 .badge--balanced {
@@ -933,7 +933,7 @@ button {
   width: 100%;
   aspect-ratio: 10 / 7;
   min-height: 290px;
-  background: #F4F6F1;
+  background: var(--map-bg);
   overflow: hidden;
 }
 
@@ -1369,4 +1369,295 @@ button {
   background: var(--waka-danger-bg);
   color: var(--waka-danger-ink);
   border-color: transparent;
+}
+
+/* ==========================================================================
+   Waka 3.0 Visual Redesign & True Dark Mode Polish
+   ========================================================================== */
+
+body {
+  transition: background-color var(--dur-normal) var(--ease-standard),
+    color var(--dur-normal) var(--ease-standard);
+}
+
+/* Header & Sidebar Chrome */
+.mobile-topbar {
+  background: var(--waka-topbar-bg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.bottom-nav {
+  background: var(--waka-nav-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.bottom-nav-link.active {
+  color: var(--waka-accent);
+}
+
+.bottom-nav-link.active::before {
+  width: 32px;
+  background: var(--waka-accent);
+}
+
+/* 1-tap Theme Toggle Button */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--waka-on-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(244, 216, 75, 0.45);
+}
+
+/* Elevated Cards & Surfaces */
+.card {
+  background: var(--waka-surface);
+  border: 1px solid var(--waka-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-normal) var(--ease-standard);
+}
+
+.planner-form-card {
+  box-shadow: var(--shadow-sm);
+  border-color: var(--waka-border-strong);
+}
+
+.journey-card {
+  transition: transform var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
+}
+
+.journey-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--waka-accent);
+}
+
+.journey-card--selected {
+  border-color: var(--waka-accent);
+  box-shadow: 0 0 0 1px var(--waka-accent), var(--shadow-sm);
+}
+
+/* Crisp Inputs & Focus Glow */
+.input,
+.select,
+.textarea {
+  background: var(--waka-surface-subtle);
+  border: 1.5px solid var(--waka-border);
+  transition: border-color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  background: var(--waka-surface);
+  border-color: var(--waka-accent);
+  box-shadow: 0 0 0 3px var(--waka-accent-soft);
+  outline: none;
+}
+
+.od-marker {
+  border-color: var(--waka-accent);
+}
+
+/* Buttons refined for Light & True Dark */
+.btn--primary {
+  box-shadow: 0 2px 8px rgba(244, 216, 75, 0.28);
+}
+
+.btn--primary:hover:not(:disabled) {
+  box-shadow: 0 4px 14px rgba(244, 216, 75, 0.36);
+}
+
+.btn--secondary {
+  background: var(--waka-sage);
+  color: var(--waka-accent);
+}
+
+.btn--ghost {
+  color: var(--waka-accent);
+}
+
+.btn--outline {
+  background: transparent;
+}
+
+.btn--outline:hover:not(:disabled) {
+  background: var(--waka-surface-hover);
+}
+
+/* Chips, Period Buttons & Tabs */
+.tabs-bar {
+  background: var(--waka-surface-subtle);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--waka-border);
+  gap: 4px;
+}
+
+.tab-btn {
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--waka-ink-secondary);
+}
+
+.tab-btn.active {
+  background: var(--waka-surface);
+  color: var(--waka-ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.period-btn.active {
+  background: var(--waka-accent);
+  color: var(--waka-midnight);
+  border-color: var(--waka-accent);
+}
+
+.chip--active {
+  background: var(--waka-accent);
+  color: var(--waka-midnight);
+  border-color: var(--waka-accent);
+}
+
+html:not([data-theme='dark']) .period-btn.active,
+html:not([data-theme='dark']) .chip--active {
+  color: var(--waka-on-dark);
+}
+
+/* Badges & Mode Pills in True Dark Mode */
+.badge--balanced {
+  background: var(--waka-accent-soft);
+  color: var(--waka-accent);
+}
+
+html[data-theme='dark'] .badge--fastest {
+  background: rgba(244, 216, 75, 0.16);
+  color: var(--waka-yellow);
+}
+
+html[data-theme='dark'] .mode-pill--bus {
+  background: rgba(82, 209, 160, 0.16);
+  color: #7CE8BE;
+}
+html[data-theme='dark'] .mode-pill--shuttle {
+  background: rgba(100, 181, 246, 0.16);
+  color: #90CAF9;
+}
+html[data-theme='dark'] .mode-pill--keke {
+  background: rgba(244, 185, 90, 0.16);
+  color: #FAD089;
+}
+html[data-theme='dark'] .mode-pill--walking {
+  background: rgba(157, 178, 168, 0.16);
+  color: #C2D4CB;
+}
+html[data-theme='dark'] .mode-pill--car_hailing {
+  background: rgba(179, 157, 219, 0.16);
+  color: #D1C4E9;
+}
+
+/* Dark Mode Desktop Sidebar & Guided Card */
+html[data-theme='dark'] .desktop-sidebar {
+  background: #0D1411;
+  border-right: 1px solid var(--waka-border);
+}
+
+html[data-theme='dark'] .guided-card,
+html[data-theme='dark'] .card--forest {
+  background: linear-gradient(155deg, #103229 0%, #0A1E19 100%);
+  border: 1px solid rgba(82, 209, 160, 0.22);
+}
+
+html[data-theme='dark'] .callout-box {
+  background: var(--waka-surface-subtle);
+  border-left: 3px solid var(--waka-accent);
+}
+
+html[data-theme='dark'] .autocomplete-list {
+  background: var(--waka-surface-elevated);
+  border-color: var(--waka-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+html[data-theme='dark'] .autocomplete-item:hover,
+html[data-theme='dark'] .autocomplete-item[aria-selected='true'] {
+  background: var(--waka-surface-hover);
+}
+
+html[data-theme='dark'] .timeline-dot {
+  background: var(--waka-surface);
+  border-color: var(--waka-accent);
+}
+
+html[data-theme='dark'] .timeline-dot--arrive {
+  background: var(--waka-yellow);
+  border-color: var(--waka-yellow);
+}
+
+html[data-theme='dark'] .btn--forest {
+  background: var(--waka-accent);
+  color: #071913;
+}
+
+html[data-theme='dark'] .btn--forest:hover:not(:disabled) {
+  background: #6AE0B2;
+}
+
+html[data-theme='dark'] .fare-gauge-band {
+  background: var(--waka-accent);
+}
+
+html[data-theme='dark'] .onboard-sheet {
+  background: var(--waka-surface-elevated);
+  border: 1px solid var(--waka-border-strong);
+}
+
+html[data-theme='dark'] .onboard-dot--active {
+  background: var(--waka-accent);
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: var(--space-4);
+  }
+}
+
+/* Dark-mode contrast fixes for high-emphasis figures & markers */
+html[data-theme='dark'] .fare-figure,
+html[data-theme='dark'] .time-figure {
+  color: var(--waka-ink);
+}
+
+html[data-theme='dark'] .od-marker--dest {
+  background: var(--waka-yellow);
+  border-color: var(--waka-yellow);
+}
+
+html[data-theme='dark'] .callout-box strong {
+  color: var(--waka-ink);
 }

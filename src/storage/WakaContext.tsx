@@ -113,13 +113,17 @@ export const WakaProvider: React.FC<{
       root.removeAttribute('data-reduced-motion');
     }
     const theme = preferences.theme ?? 'light';
-    if (theme === 'system') {
-      const dark =
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.setAttribute('data-theme', dark ? 'dark' : 'light');
-    } else {
-      root.setAttribute('data-theme', theme);
+    const resolvedTheme =
+      theme === 'system'
+        ? typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light'
+        : theme;
+    root.setAttribute('data-theme', resolvedTheme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0A0F0D' : '#082A23');
     }
   }, [preferences.reducedMotionOverride, preferences.theme]);
 

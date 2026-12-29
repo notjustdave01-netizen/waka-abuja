@@ -1,42 +1,60 @@
 :root {
-  /* Brand & Surface Palette */
+  /* Brand & Surface Palette — Day Mode ("Move with confidence") */
   --waka-forest: #123D32;
   --waka-midnight: #082A23;
+  --waka-accent: #123D32;
+  --waka-accent-soft: rgba(18, 61, 50, 0.09);
   --waka-yellow: #F4D84B;
   --waka-yellow-hover: #E9CB35;
   --waka-yellow-soft: #FCF6D4;
-  --waka-canvas: #F8F7F2;
+  --waka-canvas: #F7F6F1;
   --waka-surface: #FFFFFF;
-  --waka-surface-subtle: #F2F4EF;
+  --waka-surface-elevated: #FFFFFF;
+  --waka-surface-subtle: #F0F3EE;
+  --waka-surface-hover: #E8EEE9;
   --waka-sage: #DDE9E0;
   --waka-sage-strong: #C3D8C9;
+  --waka-nav-bg: rgba(255, 255, 255, 0.90);
+  --waka-topbar-bg: #082A23;
 
   /* Typography & Ink */
-  --waka-ink: #15251F;
-  --waka-ink-secondary: #43574F;
-  --waka-ink-muted: #5F736B;
+  --waka-ink: #13221C;
+  --waka-ink-secondary: #3E524A;
+  --waka-ink-muted: #5C7068;
   --waka-on-dark: #F8F7F2;
   --waka-on-dark-muted: #BED2C8;
 
-  /* Semantic Status */
-  --waka-border: #D5E0D8;
-  --waka-border-strong: #B0C3B7;
-  --waka-info-bg: #E7F0EC;
+  /* Borders & Semantic Status */
+  --waka-border: #D8E2DB;
+  --waka-border-strong: #B4C6BB;
+  --waka-info-bg: #E6F0EC;
   --waka-info-ink: #123D32;
-  --waka-warn-bg: #FDF4D7;
+  --waka-fastest-bg: #E4EFF8;
+  --waka-fastest-ink: #134870;
+  --waka-warn-bg: #FDF5D7;
   --waka-warn-border: #E5C85E;
   --waka-warn-ink: #5A4500;
   --waka-danger-bg: #FCECEB;
+  --waka-danger-border: #E7B8B4;
   --waka-danger-ink: #8E231D;
-  --waka-success-bg: #E3F3EA;
+  --waka-success-bg: #E2F3E9;
   --waka-success-ink: #0F5132;
 
-  /* Transport Mode Accents (always paired with text + icon, never colour alone) */
+  /* Transport Mode Accents (always paired with text + icon) */
   --mode-bus: #123D32;
   --mode-shuttle: #1E5D8C;
   --mode-keke: #9A5B13;
   --mode-walk: #52675E;
-  --mode-hail: #3D3558;
+  --mode-hail: #473D6B;
+
+  /* Schematic Map Tokens */
+  --map-bg: #F3F5F0;
+  --map-grid: rgba(18, 61, 50, 0.06);
+  --map-zone-label: #7A8C84;
+  --map-node-idle: #C4D0C9;
+  --map-node-stroke: #123D32;
+  --map-node-text: #15251F;
+  --map-node-text-muted: #6C7F76;
 
   /* Typography */
   --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -52,21 +70,21 @@
   --space-8: 32px;
   --space-10: 40px;
 
-  /* Radii (restrained, never excessively pill-bloated) */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  /* Radii */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-pill: 999px;
 
   /* Elevation */
-  --shadow-xs: 0 1px 2px rgba(8, 42, 35, 0.05);
-  --shadow-sm: 0 2px 8px rgba(8, 42, 35, 0.06);
-  --shadow-md: 0 8px 24px rgba(8, 42, 35, 0.10);
+  --shadow-xs: 0 1px 2px rgba(8, 42, 35, 0.04), 0 1px 1px rgba(8, 42, 35, 0.03);
+  --shadow-sm: 0 4px 14px rgba(8, 42, 35, 0.06), 0 1px 3px rgba(8, 42, 35, 0.04);
+  --shadow-md: 0 12px 32px rgba(8, 42, 35, 0.12), 0 2px 6px rgba(8, 42, 35, 0.06);
 
   /* Layout */
   --touch-min: 44px;
   --bottom-nav-height: 68px;
-  --sidebar-width: 224px;
+  --sidebar-width: 236px;
 
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -74,27 +92,64 @@
   --dur-normal: 220ms;
 }
 
-/* ---------- Night Commuter Dark Mode ---------- */
+/* ==========================================================================
+   True Dark Mode — Obsidian Charcoal + Luminous Emerald & Waka Yellow
+   ========================================================================== */
 html[data-theme='dark'] {
-  --waka-canvas: #071F1A;
-  --waka-surface: #0E2F27;
-  --waka-surface-subtle: #133B31;
-  --waka-sage: #1A4A3E;
-  --waka-sage-strong: #246152;
-  --waka-ink: #F3F5F1;
-  --waka-ink-secondary: #C6D6CE;
-  --waka-ink-muted: #98B2A6;
-  --waka-border: #1F4E42;
-  --waka-border-strong: #2F6C5D;
-  --waka-info-bg: #123D32;
-  --waka-info-ink: #E3F3EA;
-  --waka-warn-bg: #3A2E06;
-  --waka-warn-border: #8B6D12;
+  --waka-canvas: #0A0F0D;
+  --waka-surface: #121A17;
+  --waka-surface-elevated: #17221E;
+  --waka-surface-subtle: #18231F;
+  --waka-surface-hover: #1F2D28;
+  --waka-sage: #1A2B24;
+  --waka-sage-strong: #233A31;
+  --waka-accent: #52D1A0;
+  --waka-accent-soft: rgba(82, 209, 160, 0.14);
+  --waka-nav-bg: rgba(14, 21, 18, 0.92);
+  --waka-topbar-bg: #0D1411;
+
+  --waka-ink: #F2F6F4;
+  --waka-ink-secondary: #B9CAC2;
+  --waka-ink-muted: #849B91;
+  --waka-on-dark: #F5F8F6;
+  --waka-on-dark-muted: #B6C9C0;
+
+  --waka-border: rgba(213, 229, 220, 0.11);
+  --waka-border-strong: rgba(213, 229, 220, 0.22);
+
+  --waka-info-bg: rgba(82, 209, 160, 0.14);
+  --waka-info-ink: #8CE8C2;
+  --waka-fastest-bg: rgba(100, 181, 246, 0.16);
+  --waka-fastest-ink: #90CAF9;
+  --waka-warn-bg: rgba(244, 216, 75, 0.12);
+  --waka-warn-border: rgba(244, 216, 75, 0.32);
   --waka-warn-ink: #FCE588;
-  --waka-danger-bg: #3E1514;
+  --waka-danger-bg: rgba(239, 108, 101, 0.16);
+  --waka-danger-border: rgba(239, 108, 101, 0.35);
   --waka-danger-ink: #F9B4B0;
-  --waka-success-bg: #0E3B26;
-  --waka-success-ink: #8CE0B2;
+  --waka-success-bg: rgba(82, 209, 160, 0.15);
+  --waka-success-ink: #82E6BC;
+
+  /* Dark-tuned Transport Mode Accents */
+  --mode-bus: #52D1A0;
+  --mode-shuttle: #64B5F6;
+  --mode-keke: #F4B95A;
+  --mode-walk: #9DB2A8;
+  --mode-hail: #B39DDB;
+
+  /* Dark Schematic Map Tokens */
+  --map-bg: #0D1411;
+  --map-grid: rgba(255, 255, 255, 0.04);
+  --map-zone-label: #627A70;
+  --map-node-idle: #2A3B34;
+  --map-node-stroke: #52D1A0;
+  --map-node-text: #EAF1ED;
+  --map-node-text-muted: #7C9288;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
+
   color-scheme: dark;
 }
 
