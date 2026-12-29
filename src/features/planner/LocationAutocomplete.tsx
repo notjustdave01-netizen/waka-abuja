@@ -65,6 +65,9 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
         aria-expanded={open}
         aria-controls={listboxId}
         aria-autocomplete="list"
+        aria-activedescendant={
+          open && results[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined
+        }
         placeholder={placeholder}
         value={query}
         onFocus={() => {
@@ -100,38 +103,45 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
       {open && (
         <ul id={listboxId} role="listbox" className="autocomplete-list" aria-label={`${label} suggestions`}>
           {results.length === 0 ? (
-            <li style={{ padding: '10px 12px', fontSize: '0.86rem', color: 'var(--waka-ink-muted)' }}>
+            <li
+              role="presentation"
+              style={{ padding: '10px 12px', fontSize: '0.86rem', color: 'var(--waka-ink-muted)' }}
+            >
               No Abuja place matched &ldquo;{query}&rdquo;. Try a district, market, or junction name.
             </li>
           ) : (
             results.map((item, idx) => (
-              <li key={item.location.id} role="option" aria-selected={idx === activeIndex}>
-                <button
-                  type="button"
-                  className="autocomplete-item"
-                  aria-selected={idx === activeIndex}
-                  onClick={() => pick(item.location.id, item.location.name)}
+              <li
+                key={item.location.id}
+                id={`${listboxId}-opt-${idx}`}
+                role="option"
+                aria-selected={idx === activeIndex}
+                className="autocomplete-item"
+                onMouseEnter={() => setActiveIndex(idx)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(item.location.id, item.location.name);
+                }}
+              >
+                <span style={{ minWidth: 0 }}>
+                  <span className="autocomplete-name">{item.location.name}</span>
+                  <span className="autocomplete-sub">
+                    {item.location.district} · {item.location.publicLandmarks[0]}
+                    {item.matchedAlias ? ` (matches "${item.matchedAlias}")` : ''}
+                  </span>
+                </span>
+                <span
+                  className={`badge ${
+                    item.hasActiveCoverage ? 'badge--balanced' : 'badge--muted'
+                  }`}
+                  style={{ flex: 'none' }}
                 >
-                  <span style={{ minWidth: 0 }}>
-                    <span className="autocomplete-name">{item.location.name}</span>
-                    <span className="autocomplete-sub">
-                      {item.location.district} · {item.location.publicLandmarks[0]}
-                      {item.matchedAlias ? ` (matches "${item.matchedAlias}")` : ''}
-                    </span>
-                  </span>
-                  <span
-                    className={`badge ${
-                      item.hasActiveCoverage ? 'badge--balanced' : 'badge--muted'
-                    }`}
-                    style={{ flex: 'none' }}
-                  >
-                    {item.hasActiveCoverage
-                      ? dataMode === 'demo'
-                        ? 'Demo route'
-                        : 'Verified'
-                      : 'No routes yet'}
-                  </span>
-                </button>
+                  {item.hasActiveCoverage
+                    ? dataMode === 'demo'
+                      ? 'Demo route'
+                      : 'Verified'
+                    : 'No routes yet'}
+                </span>
               </li>
             ))
           )}

@@ -1253,3 +1253,120 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .onboard-sheet { animation: none; }
 }
+
+/* ---------- Pilot Metrics Scorecard ---------- */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+.metric-tile {
+  background: var(--waka-surface-subtle);
+  border: 1px solid var(--waka-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.metric-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--waka-ink-muted);
+}
+.metric-value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--waka-ink);
+}
+
+/* ---------- High-contrast Destination Call Flashcard ---------- */
+.callout-flashcard {
+  margin-top: var(--space-3);
+  background: var(--waka-yellow);
+  color: var(--waka-midnight);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.callout-flashcard--modal {
+  width: 100%;
+  max-width: 460px;
+  background: var(--waka-midnight);
+  color: var(--waka-on-dark);
+  border: 3px solid var(--waka-yellow);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-md);
+}
+.callout-flashcard-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+.callout-flashcard-phrase {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  line-height: 1.2;
+}
+.callout-flashcard--modal .callout-flashcard-phrase {
+  color: var(--waka-yellow);
+}
+.callout-flashcard-fare {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+/* ---------- Fare Check Gauge & Verdicts ---------- */
+.fare-gauge {
+  position: relative;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--waka-sage);
+  overflow: visible;
+}
+.fare-gauge-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-pill);
+  background: var(--waka-forest);
+}
+.fare-gauge-pin {
+  position: absolute;
+  top: -5px;
+  width: 10px;
+  height: 24px;
+  border-radius: 5px;
+  transform: translateX(-50%);
+  border: 2px solid var(--waka-surface);
+  box-shadow: var(--shadow-xs);
+}
+.fare-gauge-pin--fair { background: #1E8E5A; }
+.fare-gauge-pin--low { background: #1E5D8C; }
+.fare-gauge-pin--high { background: #C62828; }
+
+.fare-verdict {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--waka-border);
+}
+.fare-verdict--fair {
+  background: var(--waka-success-bg);
+  color: var(--waka-success-ink);
+  border-color: transparent;
+}
+.fare-verdict--low {
+  background: var(--waka-info-bg);
+  color: var(--waka-info-ink);
+  border-color: transparent;
+}
+.fare-verdict--high {
+  background: var(--waka-danger-bg);
+  color: var(--waka-danger-ink);
+  border-color: transparent;
+}

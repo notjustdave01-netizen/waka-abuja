@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ABUJA_LOCATIONS, BOARDING_STOPS, STOP_BY_ID } from '../../data/locations';
 import { formatNairaRange, modeLabel } from '../../engine/format';
 import { getNetworkDataset } from '../../engine/router';
+import { useWaka } from '../../storage/WakaContext';
 import type { DataMode, JourneyOption, LocationEntry, TransportMode } from '../../types/transport';
 
 interface AbujaSchematicMapProps {
@@ -25,11 +26,15 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
   selectedJourney = null,
   onSelectLocationForPlan,
 }) => {
+  const { promotedVerifiedSegments } = useWaka();
   const [zoom, setZoom] = useState(1);
   const [focusedOnJourney, setFocusedOnJourney] = useState(false);
   const [selectedLocId, setSelectedLocId] = useState<string | null>(null);
 
-  const dataset = useMemo(() => getNetworkDataset(dataMode), [dataMode]);
+  const dataset = useMemo(
+    () => getNetworkDataset(dataMode, promotedVerifiedSegments),
+    [dataMode, promotedVerifiedSegments]
+  );
 
   const activeLegKeys = useMemo(() => {
     const keys = new Set<string>();

@@ -136,6 +136,22 @@ export function validateObservationImport(
       updatedAt: new Date().toISOString(),
       originName: originName.slice(0, 100),
       destinationName: destinationName.slice(0, 100),
+      originLocationId:
+        typeof r.originLocationId === 'string' && r.originLocationId.trim()
+          ? r.originLocationId.trim().slice(0, 80)
+          : undefined,
+      destinationLocationId:
+        typeof r.destinationLocationId === 'string' && r.destinationLocationId.trim()
+          ? r.destinationLocationId.trim().slice(0, 80)
+          : undefined,
+      fromStopId:
+        typeof r.fromStopId === 'string' && r.fromStopId.trim()
+          ? r.fromStopId.trim().slice(0, 80)
+          : undefined,
+      toStopId:
+        typeof r.toStopId === 'string' && r.toStopId.trim()
+          ? r.toStopId.trim().slice(0, 80)
+          : undefined,
       mode,
       boardingLandmark: boardingLandmark.slice(0, 200),
       alightingLandmark: alightingLandmark.slice(0, 200),

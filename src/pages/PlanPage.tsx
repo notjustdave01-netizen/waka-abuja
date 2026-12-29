@@ -41,8 +41,11 @@ export const PlanPage: React.FC = () => {
     recordSearch,
     isJourneySaved,
     saveJourneyOffline,
+    promotedVerifiedSegments,
+    logPilotEvent,
   } = useWaka();
 
+  const [sessionStartMs] = useState<number>(() => Date.now());
   const [originId, setOriginId] = useState<string>(
     () => searchParams.get('from') || 'lugbe'
   );
@@ -59,6 +62,7 @@ export const PlanPage: React.FC = () => {
   const [filters, setFilters] = useState<RouteFilterOptions>({
     ...DEFAULT_FILTERS,
     allowedModes: preferences.preferredModes,
+    maxWalkMinutes: preferences.maxWalkMinutes,
   });
   const [selectedJourneyId, setSelectedJourneyId] = useState<string | null>(null);
   const [detailJourney, setDetailJourney] = useState<JourneyOption | null>(null);
@@ -91,8 +95,17 @@ export const PlanPage: React.FC = () => {
       period,
       dataMode: preferences.dataMode,
       filters,
+      extraVerifiedSegments: promotedVerifiedSegments,
     });
-  }, [hasSearched, originId, destinationId, period, preferences.dataMode, filters]);
+  }, [
+    hasSearched,
+    originId,
+    destinationId,
+    period,
+    preferences.dataMode,
+    filters,
+    promotedVerifiedSegments,
+  ]);
 
   const activeJourneyForMap = useMemo(() => {
     if (detailJourney) return detailJourney;
@@ -111,6 +124,13 @@ export const PlanPage: React.FC = () => {
     setSelectedJourneyId(null);
     setSearchParams({ from: nextOrigin, to: nextDest, period: nextPeriod }, { replace: true });
     void recordSearch(nextOrigin, nextDest, nextPeriod);
+    const oName = LOCATION_BY_ID.get(nextOrigin)?.name ?? nextOrigin;
+    const dName = LOCATION_BY_ID.get(nextDest)?.name ?? nextDest;
+    void logPilotEvent('route_found', {
+      durationMs: Math.max(0, Date.now() - sessionStartMs),
+      corridor: `${oName} → ${dName}`,
+      dataMode: preferences.dataMode,
+    });
   };
 
   const handleSwap = () => {
@@ -669,6 +689,32 @@ export const PlanPage: React.FC = () => {
                       <p className="helper-text">
                         <strong>Note:</strong> {queryResult.carHailing.providerDisclaimer}
                       </p>
+                      <div className="row-wrap" style={{ marginTop: 4 }}>
+                        <a
+                          href="https://bolt.eu/en-ng/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--outline btn--sm"
+                        >
+                          Check live quote on Bolt ↗
+                        </a>
+                        <a
+                          href="https://m.uber.com/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--outline btn--sm"
+                        >
+                          Uber ↗
+                        </a>
+                        <a
+                          href="https://indrive.com/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn--outline btn--sm"
+                        >
+                          inDrive ↗
+                        </a>
+                      </div>
                     </aside>
                   )}
                 </section>

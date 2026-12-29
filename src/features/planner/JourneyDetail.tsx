@@ -34,6 +34,8 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
   const [reportDetails, setReportDetails] = useState('');
   const [reportSaved, setReportSaved] = useState(false);
 
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
+
   const handleToggleSave = async () => {
     if (savedRecord) {
       await removeSavedJourney(savedRecord.id);
@@ -42,6 +44,53 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
       const ok = await saveJourneyOffline(journey);
       setSaveMessage(ok ? 'Saved on this device for offline viewing.' : null);
     }
+  };
+
+  const handleShare = async () => {
+    const lines: string[] = [
+      `Waka Abuja Route: ${journey.origin.name} → ${journey.destination.name}`,
+      `Budget: ${formatNairaRange(journey.totalFareMinNgn, journey.totalFareMaxNgn)} · Time: ${formatTimeRange(journey.totalTimeMin, journey.totalTimeMax)}`,
+      journey.dataset === 'demo' ? '(Demo pilot route — confirm fares locally)' : '(Verified route)',
+      '',
+    ];
+    let stepNum = 1;
+    for (const leg of journey.legs) {
+      if (leg.type === 'transfer_walk') {
+        lines.push(`${stepNum}. Walk to transfer: ${leg.alightingInstruction}`);
+      } else {
+        lines.push(
+          `${stepNum}. Board ${modeLabel(leg.mode)} at ${leg.boardingLandmark}${leg.roadSide ? ` (${leg.roadSide})` : ''}. Call "${leg.destinationCall ?? leg.toStop.name}". Fare: ${formatNairaRange(leg.fareMinNgn, leg.fareMaxNgn)}. Alight at ${leg.alightingLandmark}.`
+        );
+      }
+      stepNum++;
+    }
+    const shareUrl = `${window.location.origin}/?from=${encodeURIComponent(journey.origin.id)}&to=${encodeURIComponent(journey.destination.id)}&period=${encodeURIComponent(journey.period)}`;
+    lines.push('', `Open in Waka: ${shareUrl}`);
+    const text = lines.join('\n');
+
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: `Waka: ${journey.origin.name} → ${journey.destination.name}`,
+          text,
+        });
+        setShareMessage('Route shared.');
+        return;
+      }
+    } catch {
+      // User cancelled or share failed; fall through to clipboard
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setShareMessage('Directions copied! Ready to paste in WhatsApp or SMS.');
+        return;
+      }
+    } catch {
+      // ignore
+    }
+    setShareMessage('Could not copy automatically — use your browser share menu.');
   };
 
   const handleStartTrip = async () => {
@@ -113,6 +162,9 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
           <button type="button" className="btn btn--secondary" onClick={handleToggleSave}>
             {savedRecord ? '★ Saved offline' : '☆ Save for offline'}
           </button>
+          <button type="button" className="btn btn--outline btn--sm" onClick={handleShare}>
+            Share / Copy route
+          </button>
           <button
             type="button"
             className="btn btn--outline btn--sm"
@@ -125,9 +177,9 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
           </button>
         </div>
 
-        {saveMessage && (
+        {(saveMessage || shareMessage) && (
           <p className="helper-text" role="status">
-            {saveMessage}
+            {shareMessage ?? saveMessage}
           </p>
         )}
       </div>
@@ -318,6 +370,16 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
                   </strong>
                 </div>
                 <div className="journey-meta-row" style={{ marginTop: 6 }}>
+                  {leg.offPeakFareMinNgn !== undefined && leg.offPeakFareMaxNgn !== undefined && (
+                    <span className="tabular">
+                      <strong>Off-peak:</strong> {formatNairaRange(leg.offPeakFareMinNgn, leg.offPeakFareMaxNgn)}
+                    </span>
+                  )}
+                  {leg.peakFareMinNgn !== undefined && leg.peakFareMaxNgn !== undefined && (
+                    <span className="tabular">
+                      <strong>Peak:</strong> {formatNairaRange(leg.peakFareMinNgn, leg.peakFareMaxNgn)}
+                    </span>
+                  )}
                   <span>
                     Basis: {leg.pricingBasis === 'per_vehicle' ? 'Per vehicle' : 'Per person'}
                   </span>

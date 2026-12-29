@@ -165,6 +165,10 @@ export interface JourneyLeg {
   alightingInstruction: string;
   fareMinNgn: number;
   fareMaxNgn: number;
+  offPeakFareMinNgn?: number;
+  offPeakFareMaxNgn?: number;
+  peakFareMinNgn?: number;
+  peakFareMaxNgn?: number;
   quotedMinNgn?: number;
   quotedMaxNgn?: number;
   paidMinNgn?: number;
@@ -286,6 +290,10 @@ export interface CommunityObservation {
   updatedAt: string;
   originName: string;
   destinationName: string;
+  originLocationId?: string;
+  destinationLocationId?: string;
+  fromStopId?: string;
+  toStopId?: string;
   mode: PublicTransportMode;
   boardingLandmark: string;
   alightingLandmark: string;
@@ -324,6 +332,36 @@ export interface IssueReport {
   journeyId?: string;
 }
 
+export type PilotEventType =
+  | 'route_found'
+  | 'guided_started'
+  | 'guided_completed'
+  | 'guided_exited'
+  | 'fare_checked';
+
+export interface PilotEvent {
+  id: string;
+  type: PilotEventType;
+  timestamp: string;
+  durationMs?: number;
+  corridor?: string;
+  dataMode?: DataMode;
+  meta?: Record<string, string | number | boolean>;
+}
+
+export interface TripFeedback {
+  id: string;
+  createdAt: string;
+  corridor: string;
+  journeySignature: string;
+  dataMode: DataMode;
+  reachedDestination: boolean;
+  stepClarity: 1 | 2 | 3 | 4 | 5;
+  fareAccuracy: 'lower' | 'in_range' | 'higher' | 'not_sure';
+  actualFarePaidNgn: number | null;
+  comment: string;
+}
+
 export interface UserPreferences {
   displayName: string;
   dataMode: DataMode;
@@ -331,4 +369,5 @@ export interface UserPreferences {
   maxWalkMinutes: number;
   favoriteLocationIds: string[];
   reducedMotionOverride: boolean;
+  theme?: 'light' | 'dark' | 'system';
 }

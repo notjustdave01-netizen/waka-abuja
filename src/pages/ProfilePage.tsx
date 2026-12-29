@@ -1,9 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ModeIcon } from '../components/Icons';
+import { resetOnboarding } from '../components/Onboarding';
 import { modeLabel } from '../engine/format';
-import { exportFullLocalBackup, triggerFileDownload } from '../storage/exportImport';
+import {
+  exportFullLocalBackup,
+  triggerFileDownload,
+  validateObservationImport,
+} from '../storage/exportImport';
 import { useWaka } from '../storage/WakaContext';
-import type { PublicTransportMode } from '../types/transport';
+import type { PublicTransportMode, SavedJourneyRecord } from '../types/transport';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 export const ProfilePage: React.FC = () => {
   const {
@@ -11,8 +21,11 @@ export const ProfilePage: React.FC = () => {
     updatePreferences,
     setDataMode,
     savedJourneys,
+    saveJourneyOffline,
     observations,
+    saveObservation,
     issues,
+    submitIssueReport,
     clearAllLocalData,
     isOnline,
   } = useWaka();
@@ -20,6 +33,31 @@ export const ProfilePage: React.FC = () => {
   const [nameInput, setNameInput] = useState(preferences.displayName);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installMsg, setInstallMsg] = useState<string | null>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    setInstallMsg(
+      choice.outcome === 'accepted'
+        ? 'Waka added to your home screen!'
+        : 'Install dismissed — you can install anytime from your browser menu.'
+    );
+    setInstallPrompt(null);
+  };
 
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,6 +88,91 @@ export const ProfilePage: React.FC = () => {
     );
   };
 
+  const handleRestoreBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as {
+        preferences?: Partial<typeof preferences>;
+        savedJourneys?: SavedJourneyRecord[];
+        observations?: unknown[];
+        issues?: Array<{ category?: string; corridorOrStop?: string; details?: string }>;
+      };
+      let restoredTrips = 0;
+      let restoredObs = 0;
+      let restoredIssues = 0;
+
+      if (parsed.preferences && typeof parsed.preferences === 'object') {
+        updatePreferences({
+          displayName:
+            typeof parsed.preferences.displayName === 'string'
+              ? parsed.preferences.displayName.slice(0, 60)
+              : preferences.displayName,
+          maxWalkMinutes:
+            typeof parsed.preferences.maxWalkMinutes === 'number'
+              ? Math.min(30, Math.max(5, parsed.preferences.maxWalkMinutes))
+              : preferences.maxWalkMinutes,
+          reducedMotionOverride: Boolean(parsed.preferences.reducedMotionOverride),
+          theme:
+            parsed.preferences.theme === 'dark' ||
+            parsed.preferences.theme === 'light' ||
+            parsed.preferences.theme === 'system'
+              ? parsed.preferences.theme
+              : preferences.theme,
+        });
+      }
+
+      if (Array.isArray(parsed.savedJourneys)) {
+        for (const rec of parsed.savedJourneys) {
+          if (rec?.journey?.signature && rec.journey.origin && rec.journey.destination) {
+            const ok = await saveJourneyOffline(rec.journey, rec.label);
+            if (ok) restoredTrips++;
+          }
+        }
+      }
+
+      if (Array.isArray(parsed.observations) && parsed.observations.length > 0) {
+        const res = validateObservationImport(
+          JSON.stringify({ observations: parsed.observations }),
+          observations
+        );
+        for (const obs of res.validObservations) {
+          const ok = await saveObservation(obs);
+          if (ok) restoredObs++;
+        }
+      }
+
+      if (Array.isArray(parsed.issues)) {
+        for (const iss of parsed.issues) {
+          if (iss.corridorOrStop && iss.details) {
+            const ok = await submitIssueReport({
+              category:
+                iss.category === 'wrong_price' ||
+                iss.category === 'moved_stop' ||
+                iss.category === 'unavailable_service' ||
+                iss.category === 'confusing_directions' ||
+                iss.category === 'missing_route'
+                  ? iss.category
+                  : 'confusing_directions',
+              corridorOrStop: String(iss.corridorOrStop).slice(0, 120),
+              details: String(iss.details).slice(0, 500),
+            });
+            if (ok) restoredIssues++;
+          }
+        }
+      }
+
+      setRestoreMsg(
+        `Backup restored: ${restoredTrips} saved trip(s), ${restoredObs} observation(s), ${restoredIssues} issue(s).`
+      );
+    } catch {
+      setRestoreMsg('Could not restore backup — file is not a valid Waka JSON backup.');
+    } finally {
+      if (backupInputRef.current) backupInputRef.current.value = '';
+    }
+  };
+
   return (
     <div className="page-container stack-4" style={{ maxWidth: 780 }}>
       <header>
@@ -59,6 +182,30 @@ export const ProfilePage: React.FC = () => {
           stored locally on this device and are not synced to any server.
         </p>
       </header>
+
+      {/* Install PWA Banner (when supported by browser) */}
+      {installPrompt && (
+        <section className="card card--forest stack-2" aria-label="Install Waka app">
+          <div className="row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <h2 style={{ fontSize: '1.08rem', color: 'var(--waka-on-dark)' }}>
+                Install Waka on your phone
+              </h2>
+              <p style={{ fontSize: '0.88rem', color: 'var(--waka-on-dark-muted)', marginTop: 2 }}>
+                Opens full-screen like a native app and keeps your saved Abuja routes offline.
+              </p>
+            </div>
+            <button type="button" className="btn btn--primary btn--sm" onClick={handleInstallPwa}>
+              Install app
+            </button>
+          </div>
+        </section>
+      )}
+      {installMsg && (
+        <p className="helper-text" role="status">
+          {installMsg}
+        </p>
+      )}
 
       {/* Data Mode Switcher */}
       <section className="card stack-3" aria-label="Network dataset mode">
@@ -101,7 +248,7 @@ export const ProfilePage: React.FC = () => {
       </section>
 
       {/* Optional Guest Name & Preferences */}
-      <form className="card stack-3" onSubmit={handleSaveName}>
+      <form className="card stack-4" onSubmit={handleSaveName}>
         <h2 style={{ fontSize: '1.1rem' }}>Local guest preferences</h2>
         <div className="field-group">
           <label htmlFor="guest-name" className="field-label">
@@ -137,9 +284,64 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
 
+        <div className="grid-2">
+          <div className="field-group">
+            <label htmlFor="pref-max-walk" className="field-label">
+              MAX TRANSFER WALK ({preferences.maxWalkMinutes} MIN)
+            </label>
+            <input
+              id="pref-max-walk"
+              type="range"
+              min={5}
+              max={30}
+              step={5}
+              value={preferences.maxWalkMinutes}
+              onChange={(e) => updatePreferences({ maxWalkMinutes: Number(e.target.value) })}
+              style={{ accentColor: 'var(--waka-forest)', width: '100%', minHeight: 44 }}
+            />
+          </div>
+
+          <div className="field-group">
+            <span className="field-label">APPEARANCE (NIGHT COMMUTER MODE)</span>
+            <div className="period-row" role="group" aria-label="Color theme">
+              {(['light', 'dark', 'system'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`period-btn${(preferences.theme ?? 'light') === t ? ' active' : ''}`}
+                  aria-pressed={(preferences.theme ?? 'light') === t}
+                  onClick={() => updatePreferences({ theme: t })}
+                >
+                  {t === 'light' ? 'Day' : t === 'dark' ? 'Night' : 'Auto'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <label className="row-wrap" style={{ cursor: 'pointer', minHeight: 44, alignItems: 'center' }}>
+          <input
+            type="checkbox"
+            checked={preferences.reducedMotionOverride}
+            onChange={(e) => updatePreferences({ reducedMotionOverride: e.target.checked })}
+            style={{ width: 20, height: 20, accentColor: 'var(--waka-forest)' }}
+          />
+          <span style={{ fontSize: '0.92rem' }}>Reduce motion &amp; transitions</span>
+        </label>
+
         <div className="row-wrap">
           <button type="submit" className="btn btn--primary btn--sm">
             Save local preferences
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => {
+              resetOnboarding();
+              window.location.reload();
+            }}
+          >
+            Replay intro cards
           </button>
           {savedMsg && (
             <span className="helper-text" role="status">
@@ -167,6 +369,21 @@ export const ProfilePage: React.FC = () => {
           <button type="button" className="btn btn--secondary btn--sm" onClick={handleExportBackup}>
             Export all local data (JSON)
           </button>
+          <button
+            type="button"
+            className="btn btn--outline btn--sm"
+            onClick={() => backupInputRef.current?.click()}
+          >
+            Restore from backup (JSON)
+          </button>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            aria-label="Restore Waka local backup JSON"
+            onChange={handleRestoreBackup}
+          />
           {!confirmClear ? (
             <button
               type="button"
@@ -199,6 +416,11 @@ export const ProfilePage: React.FC = () => {
             </div>
           )}
         </div>
+        {restoreMsg && (
+          <p className="helper-text" role="status">
+            {restoreMsg}
+          </p>
+        )}
       </section>
 
       {/* Private Pilot Strategy Info */}

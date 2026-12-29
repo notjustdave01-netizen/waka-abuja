@@ -2,8 +2,10 @@ import type {
   ActiveGuidedTrip,
   CommunityObservation,
   IssueReport,
+  PilotEvent,
   RecentSearchRecord,
   SavedJourneyRecord,
+  TripFeedback,
   VerificationStatus,
 } from '../types/transport';
 
@@ -36,6 +38,12 @@ export interface WakaRepository {
   listIssueReports(): Promise<IssueReport[]>;
   addIssueReport(report: IssueReport): Promise<void>;
   updateIssueStatus(id: string, status: VerificationStatus): Promise<void>;
+
+  // Pilot telemetry & post-trip feedback (device-local, exportable)
+  listPilotEvents(): Promise<PilotEvent[]>;
+  addPilotEvent(event: PilotEvent): Promise<void>;
+  listTripFeedback(): Promise<TripFeedback[]>;
+  addTripFeedback(feedback: TripFeedback): Promise<void>;
 
   // Active resumable guided trip
   getActiveGuidedTrip(): Promise<ActiveGuidedTrip | null>;

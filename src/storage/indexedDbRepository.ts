@@ -2,20 +2,24 @@ import type {
   ActiveGuidedTrip,
   CommunityObservation,
   IssueReport,
+  PilotEvent,
   RecentSearchRecord,
   SavedJourneyRecord,
+  TripFeedback,
   VerificationStatus,
 } from '../types/transport';
 import type { WakaRepository } from './repository';
 
 const DB_NAME = 'waka_abuja_v3';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORES = {
   SAVED_JOURNEYS: 'saved_journeys',
   RECENT_SEARCHES: 'recent_searches',
   OBSERVATIONS: 'observations',
   ISSUES: 'issues',
+  PILOT_EVENTS: 'pilot_events',
+  TRIP_FEEDBACK: 'trip_feedback',
   META: 'meta',
 } as const;
 
@@ -41,6 +45,12 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORES.ISSUES)) {
         db.createObjectStore(STORES.ISSUES, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORES.PILOT_EVENTS)) {
+        db.createObjectStore(STORES.PILOT_EVENTS, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORES.TRIP_FEEDBACK)) {
+        db.createObjectStore(STORES.TRIP_FEEDBACK, { keyPath: 'id' });
       }
       if (!db.objectStoreNames.contains(STORES.META)) {
         db.createObjectStore(STORES.META, { keyPath: 'key' });
@@ -171,6 +181,24 @@ export class IndexedDbWakaRepository implements WakaRepository {
     await runTx(STORES.ISSUES, 'readwrite', (s) => s.put({ ...existing, status }));
   }
 
+  async listPilotEvents(): Promise<PilotEvent[]> {
+    const rows = await runTx<PilotEvent[]>(STORES.PILOT_EVENTS, 'readonly', (s) => s.getAll());
+    return rows.sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, 200);
+  }
+
+  async addPilotEvent(event: PilotEvent): Promise<void> {
+    await runTx(STORES.PILOT_EVENTS, 'readwrite', (s) => s.put(event));
+  }
+
+  async listTripFeedback(): Promise<TripFeedback[]> {
+    const rows = await runTx<TripFeedback[]>(STORES.TRIP_FEEDBACK, 'readonly', (s) => s.getAll());
+    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async addTripFeedback(feedback: TripFeedback): Promise<void> {
+    await runTx(STORES.TRIP_FEEDBACK, 'readwrite', (s) => s.put(feedback));
+  }
+
   async getActiveGuidedTrip(): Promise<ActiveGuidedTrip | null> {
     const row = await runTx<{ key: string; value: ActiveGuidedTrip } | undefined>(
       STORES.META,
@@ -196,6 +224,8 @@ export class IndexedDbWakaRepository implements WakaRepository {
       runTx(STORES.RECENT_SEARCHES, 'readwrite', (s) => s.clear()),
       runTx(STORES.OBSERVATIONS, 'readwrite', (s) => s.clear()),
       runTx(STORES.ISSUES, 'readwrite', (s) => s.clear()),
+      runTx(STORES.PILOT_EVENTS, 'readwrite', (s) => s.clear()),
+      runTx(STORES.TRIP_FEEDBACK, 'readwrite', (s) => s.clear()),
       runTx(STORES.META, 'readwrite', (s) => s.clear()),
     ]);
   }

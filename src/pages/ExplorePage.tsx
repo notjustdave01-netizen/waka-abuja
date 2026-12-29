@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { STREET_SMART_GUIDE, type GuideCard } from '../data/streetGuide';
+import { CalloutPhrasebook } from '../features/explore/CalloutPhrasebook';
+import { FareCheckTool } from '../features/explore/FareCheckTool';
 import { AbujaSchematicMap } from '../features/map/AbujaSchematicMap';
 import { useWaka } from '../storage/WakaContext';
 
@@ -58,15 +60,26 @@ const GuideDiagram: React.FC<{ type?: GuideCard['diagramType'] }> = ({ type }) =
 export const ExplorePage: React.FC = () => {
   const { preferences } = useWaka();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'map' | 'guide'>('map');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState<'map' | 'farecheck' | 'calls' | 'guide'>(() =>
+    initialTab === 'farecheck' || initialTab === 'calls' || initialTab === 'guide'
+      ? initialTab
+      : 'map'
+  );
+
+  const selectTab = (next: 'map' | 'farecheck' | 'calls' | 'guide') => {
+    setTab(next);
+    setSearchParams(next === 'map' ? {} : { tab: next }, { replace: true });
+  };
 
   return (
     <div className="page-container stack-4">
       <header>
         <h1 style={{ fontSize: '1.6rem' }}>Explore Abuja</h1>
         <p className="helper-text" style={{ marginTop: 4 }}>
-          Inspect the mapped transit network or read the Abuja street-smart guide before stepping
-          out.
+          Inspect the mapped transit network, check if a driver’s fare is fair, browse street calls,
+          or read the Abuja street-smart guide.
         </p>
       </header>
 
@@ -76,22 +89,40 @@ export const ExplorePage: React.FC = () => {
           role="tab"
           aria-selected={tab === 'map'}
           className={`tab-btn${tab === 'map' ? ' active' : ''}`}
-          onClick={() => setTab('map')}
+          onClick={() => selectTab('map')}
         >
           Network map
         </button>
         <button
           type="button"
           role="tab"
+          aria-selected={tab === 'farecheck'}
+          className={`tab-btn${tab === 'farecheck' ? ' active' : ''}`}
+          onClick={() => selectTab('farecheck')}
+        >
+          Fare Check
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'calls'}
+          className={`tab-btn${tab === 'calls' ? ' active' : ''}`}
+          onClick={() => selectTab('calls')}
+        >
+          Callout Phrasebook
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={tab === 'guide'}
           className={`tab-btn${tab === 'guide' ? ' active' : ''}`}
-          onClick={() => setTab('guide')}
+          onClick={() => selectTab('guide')}
         >
-          Abuja street-smart guide
+          Street-smart guide
         </button>
       </div>
 
-      {tab === 'map' ? (
+      {tab === 'map' && (
         <div className="stack-4">
           <AbujaSchematicMap
             dataMode={preferences.dataMode}
@@ -107,7 +138,13 @@ export const ExplorePage: React.FC = () => {
             </p>
           </div>
         </div>
-      ) : (
+      )}
+
+      {tab === 'farecheck' && <FareCheckTool />}
+
+      {tab === 'calls' && <CalloutPhrasebook />}
+
+      {tab === 'guide' && (
         <section aria-label="Abuja street-smart guide" className="grid-2">
           {STREET_SMART_GUIDE.map((card) => (
             <article key={card.id} className="card stack-3">

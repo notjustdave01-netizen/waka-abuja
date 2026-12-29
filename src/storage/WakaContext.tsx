@@ -1,4 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  promoteApprovedObservations,
+  type PromotionBlocker,
+} from '../engine/verifiedPromotion';
 import type {
   ActiveGuidedTrip,
   CommunityObservation,
@@ -6,8 +10,12 @@ import type {
   DeparturePeriod,
   IssueReport,
   JourneyOption,
+  PilotEvent,
+  PilotEventType,
   RecentSearchRecord,
+  RouteSegment,
   SavedJourneyRecord,
+  TripFeedback,
   UserPreferences,
   VerificationStatus,
 } from '../types/transport';
@@ -44,9 +52,23 @@ interface WakaContextValue {
   ) => Promise<void>;
   deleteObservation: (id: string) => Promise<void>;
 
+  /** Segments promoted from locally approved, stop-linked field observations */
+  promotedVerifiedSegments: RouteSegment[];
+  promotionBlockers: PromotionBlocker[];
+
   issues: IssueReport[];
   submitIssueReport: (report: Omit<IssueReport, 'id' | 'createdAt' | 'status'>) => Promise<boolean>;
   setIssueStatus: (id: string, status: VerificationStatus) => Promise<void>;
+
+  pilotEvents: PilotEvent[];
+  logPilotEvent: (
+    type: PilotEventType,
+    data?: Omit<PilotEvent, 'id' | 'type' | 'timestamp'>
+  ) => Promise<void>;
+  tripFeedback: TripFeedback[];
+  submitTripFeedback: (
+    fb: Omit<TripFeedback, 'id' | 'createdAt'>
+  ) => Promise<boolean>;
 
   activeGuidedTrip: ActiveGuidedTrip | null;
   startGuidedTrip: (journey: JourneyOption) => Promise<void>;
@@ -72,12 +94,34 @@ export const WakaProvider: React.FC<{
   const [recentSearches, setRecentSearches] = useState<RecentSearchRecord[]>([]);
   const [observations, setObservations] = useState<CommunityObservation[]>([]);
   const [issues, setIssues] = useState<IssueReport[]>([]);
+  const [pilotEvents, setPilotEvents] = useState<PilotEvent[]>([]);
+  const [tripFeedback, setTripFeedback] = useState<TripFeedback[]>([]);
   const [activeGuidedTrip, setActiveGuidedTrip] = useState<ActiveGuidedTrip | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [storageError, setStorageError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+
+  const promotion = useMemo(() => promoteApprovedObservations(observations), [observations]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (preferences.reducedMotionOverride) {
+      root.setAttribute('data-reduced-motion', 'true');
+    } else {
+      root.removeAttribute('data-reduced-motion');
+    }
+    const theme = preferences.theme ?? 'light';
+    if (theme === 'system') {
+      const dark =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    } else {
+      root.setAttribute('data-theme', theme);
+    }
+  }, [preferences.reducedMotionOverride, preferences.theme]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -94,11 +138,13 @@ export const WakaProvider: React.FC<{
     let active = true;
     (async () => {
       try {
-        const [saved, recents, obs, iss, guided] = await Promise.all([
+        const [saved, recents, obs, iss, events, feedback, guided] = await Promise.all([
           repository.listSavedJourneys(),
           repository.listRecentSearches(),
           repository.listObservations(),
           repository.listIssueReports(),
+          repository.listPilotEvents(),
+          repository.listTripFeedback(),
           repository.getActiveGuidedTrip(),
         ]);
         if (!active) return;
@@ -106,6 +152,8 @@ export const WakaProvider: React.FC<{
         setRecentSearches(recents);
         setObservations(obs);
         setIssues(iss);
+        setPilotEvents(events);
+        setTripFeedback(feedback);
         setActiveGuidedTrip(guided);
       } catch {
         if (!active) return;
@@ -296,6 +344,47 @@ export const WakaProvider: React.FC<{
     [repository]
   );
 
+  const logPilotEvent = useCallback(
+    async (
+      type: PilotEventType,
+      data?: Omit<PilotEvent, 'id' | 'type' | 'timestamp'>
+    ) => {
+      const event: PilotEvent = {
+        id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        type,
+        timestamp: new Date().toISOString(),
+        ...data,
+      };
+      setPilotEvents((prev) => [event, ...prev].slice(0, 200));
+      try {
+        await repository.addPilotEvent(event);
+      } catch {
+        // Non-critical if telemetry write fails
+      }
+    },
+    [repository]
+  );
+
+  const submitTripFeedback = useCallback(
+    async (fb: Omit<TripFeedback, 'id' | 'createdAt'>): Promise<boolean> => {
+      const full: TripFeedback = {
+        ...fb,
+        id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        createdAt: new Date().toISOString(),
+      };
+      try {
+        await repository.addTripFeedback(full);
+        const updated = await repository.listTripFeedback();
+        setTripFeedback(updated);
+        return true;
+      } catch {
+        setStorageError('Could not save trip feedback locally.');
+        return false;
+      }
+    },
+    [repository]
+  );
+
   const startGuidedTrip = useCallback(
     async (journey: JourneyOption) => {
       const now = new Date().toISOString();
@@ -307,13 +396,17 @@ export const WakaProvider: React.FC<{
         updatedAt: now,
       };
       setActiveGuidedTrip(trip);
+      void logPilotEvent('guided_started', {
+        corridor: `${journey.origin.name} → ${journey.destination.name}`,
+        dataMode: journey.dataset,
+      });
       try {
         await repository.setActiveGuidedTrip(trip);
       } catch {
         setStorageError('Active journey could not be persisted for resume.');
       }
     },
-    [repository]
+    [repository, logPilotEvent]
   );
 
   const updateGuidedTripStep = useCallback(
@@ -362,6 +455,8 @@ export const WakaProvider: React.FC<{
       setRecentSearches([]);
       setObservations([]);
       setIssues([]);
+      setPilotEvents([]);
+      setTripFeedback([]);
       setActiveGuidedTrip(null);
     } catch {
       setStorageError('Failed to clear all local data.');
@@ -387,9 +482,15 @@ export const WakaProvider: React.FC<{
       saveObservation,
       setObservationStatus,
       deleteObservation,
+      promotedVerifiedSegments: promotion.segments,
+      promotionBlockers: promotion.blockers,
       issues,
       submitIssueReport,
       setIssueStatus,
+      pilotEvents,
+      logPilotEvent,
+      tripFeedback,
+      submitTripFeedback,
       activeGuidedTrip,
       startGuidedTrip,
       updateGuidedTripStep,
@@ -416,9 +517,14 @@ export const WakaProvider: React.FC<{
       saveObservation,
       setObservationStatus,
       deleteObservation,
+      promotion,
       issues,
       submitIssueReport,
       setIssueStatus,
+      pilotEvents,
+      logPilotEvent,
+      tripFeedback,
+      submitTripFeedback,
       activeGuidedTrip,
       startGuidedTrip,
       updateGuidedTripStep,

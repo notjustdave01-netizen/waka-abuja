@@ -73,3 +73,37 @@
   --dur-fast: 150ms;
   --dur-normal: 220ms;
 }
+
+/* ---------- Night Commuter Dark Mode ---------- */
+html[data-theme='dark'] {
+  --waka-canvas: #071F1A;
+  --waka-surface: #0E2F27;
+  --waka-surface-subtle: #133B31;
+  --waka-sage: #1A4A3E;
+  --waka-sage-strong: #246152;
+  --waka-ink: #F3F5F1;
+  --waka-ink-secondary: #C6D6CE;
+  --waka-ink-muted: #98B2A6;
+  --waka-border: #1F4E42;
+  --waka-border-strong: #2F6C5D;
+  --waka-info-bg: #123D32;
+  --waka-info-ink: #E3F3EA;
+  --waka-warn-bg: #3A2E06;
+  --waka-warn-border: #8B6D12;
+  --waka-warn-ink: #FCE588;
+  --waka-danger-bg: #3E1514;
+  --waka-danger-ink: #F9B4B0;
+  --waka-success-bg: #0E3B26;
+  --waka-success-ink: #8CE0B2;
+  color-scheme: dark;
+}
+
+/* ---------- Reduced Motion Override ---------- */
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

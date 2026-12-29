@@ -9,6 +9,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   maxWalkMinutes: 15,
   favoriteLocationIds: ['garki-area-1', 'wuse-market'],
   reducedMotionOverride: false,
+  theme: 'light',
 };
 
 const VALID_MODES: PublicTransportMode[] = ['bus', 'shuttle', 'keke'];
@@ -36,6 +37,10 @@ export function loadPreferences(): UserPreferences {
         ? parsed.favoriteLocationIds.filter((id): id is string => typeof id === 'string')
         : DEFAULT_PREFERENCES.favoriteLocationIds,
       reducedMotionOverride: Boolean(parsed.reducedMotionOverride),
+      theme:
+        parsed.theme === 'dark' || parsed.theme === 'system' || parsed.theme === 'light'
+          ? parsed.theme
+          : 'light',
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };

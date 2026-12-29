@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
-import { ABUJA_LOCATIONS } from '../data/locations';
+import React, { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ABUJA_LOCATIONS, BOARDING_STOPS, LOCATION_BY_ID, STOP_BY_ID } from '../data/locations';
 import { formatNaira, formatShortDate, modeLabel, statusLabel } from '../engine/format';
 import {
   observationsToCsv,
@@ -24,15 +25,30 @@ const REVIEW_STATUSES: VerificationStatus[] = [
   'stale',
 ];
 
+function matchLocationByName(name: string) {
+  const q = name.trim().toLowerCase();
+  if (!q) return undefined;
+  return ABUJA_LOCATIONS.find(
+    (loc) =>
+      loc.name.toLowerCase() === q || loc.aliases.some((a) => a.toLowerCase() === q)
+  );
+}
+
 export const CommunityPage: React.FC = () => {
+  const navigate = useNavigate();
   const {
     observations,
     saveObservation,
     setObservationStatus,
     deleteObservation,
+    promotedVerifiedSegments,
+    promotionBlockers,
     issues,
     submitIssueReport,
     setIssueStatus,
+    pilotEvents,
+    tripFeedback,
+    setDataMode,
   } = useWaka();
 
   const [tab, setTab] = useState<'contribute' | 'report' | 'review'>('contribute');
@@ -41,6 +57,10 @@ export const CommunityPage: React.FC = () => {
   // Contribution form state
   const [originName, setOriginName] = useState('');
   const [destinationName, setDestinationName] = useState('');
+  const [originLocationId, setOriginLocationId] = useState<string>('');
+  const [destinationLocationId, setDestinationLocationId] = useState<string>('');
+  const [fromStopId, setFromStopId] = useState<string>('');
+  const [toStopId, setToStopId] = useState<string>('');
   const [mode, setMode] = useState<PublicTransportMode>('bus');
   const [boardingLandmark, setBoardingLandmark] = useState('');
   const [alightingLandmark, setAlightingLandmark] = useState('');
@@ -69,6 +89,56 @@ export const CommunityPage: React.FC = () => {
 
   // Import feedback state
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
+
+  const originStops = useMemo(() => {
+    if (!originLocationId) return [];
+    const loc = LOCATION_BY_ID.get(originLocationId);
+    if (!loc) return [];
+    return BOARDING_STOPS.filter((s) => loc.stopIds.includes(s.id));
+  }, [originLocationId]);
+
+  const destStops = useMemo(() => {
+    if (!destinationLocationId) return [];
+    const loc = LOCATION_BY_ID.get(destinationLocationId);
+    if (!loc) return [];
+    return BOARDING_STOPS.filter((s) => loc.stopIds.includes(s.id));
+  }, [destinationLocationId]);
+
+  const blockerByObsId = useMemo(
+    () => new Map(promotionBlockers.map((b) => [b.observationId, b.reasons])),
+    [promotionBlockers]
+  );
+
+  const handleOriginChange = (value: string) => {
+    setOriginName(value);
+    const matched = matchLocationByName(value);
+    if (matched) {
+      setOriginLocationId(matched.id);
+      const firstStopId = matched.stopIds[0] ?? '';
+      setFromStopId(firstStopId);
+      const stop = firstStopId ? STOP_BY_ID.get(firstStopId) : undefined;
+      if (stop && !boardingLandmark) setBoardingLandmark(stop.publicLandmark);
+      if (stop?.roadSide && !roadSide) setRoadSide(stop.roadSide);
+    } else {
+      setOriginLocationId('');
+      setFromStopId('');
+    }
+  };
+
+  const handleDestChange = (value: string) => {
+    setDestinationName(value);
+    const matched = matchLocationByName(value);
+    if (matched) {
+      setDestinationLocationId(matched.id);
+      const firstStopId = matched.stopIds[0] ?? '';
+      setToStopId(firstStopId);
+      const stop = firstStopId ? STOP_BY_ID.get(firstStopId) : undefined;
+      if (stop && !alightingLandmark) setAlightingLandmark(stop.publicLandmark);
+    } else {
+      setDestinationLocationId('');
+      setToStopId('');
+    }
+  };
 
   const parseOptionalNumber = (val: string): number | null => {
     if (!val.trim()) return null;
@@ -101,6 +171,10 @@ export const CommunityPage: React.FC = () => {
       updatedAt: now,
       originName: originName.trim(),
       destinationName: destinationName.trim(),
+      originLocationId: originLocationId || undefined,
+      destinationLocationId: destinationLocationId || undefined,
+      fromStopId: fromStopId || undefined,
+      toStopId: toStopId || undefined,
       mode,
       boardingLandmark: boardingLandmark.trim(),
       alightingLandmark: alightingLandmark.trim(),
@@ -124,10 +198,14 @@ export const CommunityPage: React.FC = () => {
     const ok = await saveObservation(obs);
     if (ok) {
       setFormSuccess(
-        'Saved locally on this device as an unpublished Draft. It has NOT been sent to a server and will not appear in the public planner automatically.'
+        'Saved locally on this device as an unpublished Draft. It has NOT been sent to a server and will not appear in Verified Mode until reviewed and approved.'
       );
       setOriginName('');
       setDestinationName('');
+      setOriginLocationId('');
+      setDestinationLocationId('');
+      setFromStopId('');
+      setToStopId('');
       setBoardingLandmark('');
       setAlightingLandmark('');
       setRoadSide('');
@@ -265,9 +343,35 @@ export const CommunityPage: React.FC = () => {
                 list="abuja-place-suggestions"
                 placeholder="e.g. Lugbe"
                 value={originName}
-                onChange={(e) => setOriginName(e.target.value)}
+                onChange={(e) => handleOriginChange(e.target.value)}
                 required
               />
+              {originStops.length > 0 && (
+                <div style={{ marginTop: 6 }}>
+                  <label htmlFor="obs-from-stop" className="helper-text" style={{ display: 'block', marginBottom: 4 }}>
+                    Mapped boarding stop (enables Verified Mode promotion)
+                  </label>
+                  <select
+                    id="obs-from-stop"
+                    className="select"
+                    value={fromStopId}
+                    onChange={(e) => {
+                      setFromStopId(e.target.value);
+                      const stop = STOP_BY_ID.get(e.target.value);
+                      if (stop) {
+                        setBoardingLandmark(stop.publicLandmark);
+                        if (stop.roadSide) setRoadSide(stop.roadSide);
+                      }
+                    }}
+                  >
+                    {originStops.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             <div className="field-group">
@@ -280,9 +384,32 @@ export const CommunityPage: React.FC = () => {
                 list="abuja-place-suggestions"
                 placeholder="e.g. Garki Area 1"
                 value={destinationName}
-                onChange={(e) => setDestinationName(e.target.value)}
+                onChange={(e) => handleDestChange(e.target.value)}
                 required
               />
+              {destStops.length > 0 && (
+                <div style={{ marginTop: 6 }}>
+                  <label htmlFor="obs-to-stop" className="helper-text" style={{ display: 'block', marginBottom: 4 }}>
+                    Mapped alighting stop
+                  </label>
+                  <select
+                    id="obs-to-stop"
+                    className="select"
+                    value={toStopId}
+                    onChange={(e) => {
+                      setToStopId(e.target.value);
+                      const stop = STOP_BY_ID.get(e.target.value);
+                      if (stop) setAlightingLandmark(stop.publicLandmark);
+                    }}
+                  >
+                    {destStops.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           </div>
 
@@ -638,162 +765,312 @@ export const CommunityPage: React.FC = () => {
       )}
 
       {/* TAB 3: Local Pilot Review Workspace */}
-      {tab === 'review' && (
-        <section aria-label="Local pilot owner review workspace" className="stack-4">
-          <div className="card card--subtle stack-3">
-            <div className="row-between">
-              <div>
-                <h2 style={{ fontSize: '1.12rem' }}>Local Pilot Review Workspace</h2>
-                <p className="helper-text">
-                  For the pilot owner. Export drafts as JSON/CSV or import validated field packs.
-                  Unreviewed observations are never added to the public planner automatically.
-                </p>
-              </div>
-              <span className="badge badge--demo">Device-local only</span>
-            </div>
+      {tab === 'review' && (() => {
+        const routeTimes = pilotEvents
+          .filter((e) => e.type === 'route_found' && typeof e.durationMs === 'number')
+          .map((e) => e.durationMs as number)
+          .sort((a, b) => a - b);
+        const medianRouteSec =
+          routeTimes.length > 0
+            ? (routeTimes[Math.floor(routeTimes.length / 2)] / 1000).toFixed(1)
+            : null;
+        const guidedStarted = pilotEvents.filter((e) => e.type === 'guided_started').length;
+        const guidedCompleted = pilotEvents.filter((e) => e.type === 'guided_completed').length;
+        const avgClarity =
+          tripFeedback.length > 0
+            ? (
+                tripFeedback.reduce((sum, f) => sum + f.stepClarity, 0) / tripFeedback.length
+              ).toFixed(1)
+            : null;
 
-            <div className="row-wrap">
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                disabled={observations.length === 0}
-                onClick={handleExportJson}
-              >
-                Export JSON ({observations.length})
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                disabled={observations.length === 0}
-                onClick={handleExportCsv}
-              >
-                Export CSV
-              </button>
-              <button
-                type="button"
-                className="btn btn--outline btn--sm"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                Import JSON file
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                aria-label="Import observations JSON file"
-                onChange={handleImportFile}
-              />
-            </div>
+        const handleExportPilotPack = () => {
+          triggerFileDownload(
+            `waka-pilot-evaluation-${new Date().toISOString().slice(0, 10)}.json`,
+            JSON.stringify(
+              {
+                schemaVersion: 'waka-3.0-pilot-pack',
+                exportedAt: new Date().toISOString(),
+                summary: {
+                  observationsCount: observations.length,
+                  promotedVerifiedSegments: promotedVerifiedSegments.length,
+                  issuesCount: issues.length,
+                  medianTimeToRouteSec: medianRouteSec ? Number(medianRouteSec) : null,
+                  guidedStarted,
+                  guidedCompleted,
+                  tripFeedbackCount: tripFeedback.length,
+                  averageStepClarity: avgClarity ? Number(avgClarity) : null,
+                },
+                observations,
+                issues,
+                pilotEvents,
+                tripFeedback,
+              },
+              null,
+              2
+            ),
+            'application/json'
+          );
+        };
 
-            {importFeedback && (
-              <p className="helper-text" role="status">
-                <strong>Import result:</strong> {importFeedback}
-              </p>
-            )}
-          </div>
-
-          {/* Observations Queue */}
-          <div className="stack-3">
-            <h3 style={{ fontSize: '1.05rem' }}>Field observations ({observations.length})</h3>
-            {observations.length === 0 ? (
-              <div className="empty-state">
-                <p className="helper-text">
-                  No local field observations recorded yet. Use &ldquo;Log route observation&rdquo;
-                  or import a JSON pack.
-                </p>
-              </div>
-            ) : (
-              observations.map((obs) => (
-                <article key={obs.id} className="card stack-2">
-                  <div className="row-between">
-                    <strong>
-                      {obs.originName} → {obs.destinationName} ({modeLabel(obs.mode)})
-                    </strong>
-                    <span className="badge badge--muted">{statusLabel(obs.status)}</span>
-                  </div>
+        return (
+          <section aria-label="Local pilot owner review workspace" className="stack-4">
+            <div className="card card--subtle stack-3">
+              <div className="row-between">
+                <div>
+                  <h2 style={{ fontSize: '1.12rem' }}>Local Pilot Review Workspace</h2>
                   <p className="helper-text">
-                    Board: {obs.boardingLandmark} · Alight: {obs.alightingLandmark}
+                    For the pilot owner. Export drafts as JSON/CSV or import validated field packs.
+                    Only observations explicitly marked <strong>Approved</strong> (with mapped stops,
+                    paid fare, and ride time) are promoted to Verified Mode on this device.
                   </p>
-                  <div className="journey-meta-row">
-                    {obs.farePaidNgn !== null && (
-                      <span className="tabular">Paid: {formatNaira(obs.farePaidNgn)}</span>
-                    )}
-                    {obs.fareQuotedNgn !== null && (
-                      <span className="tabular">Quoted: {formatNaira(obs.fareQuotedNgn)}</span>
-                    )}
-                    <span>{formatShortDate(obs.observedDate)} ({obs.timePeriod})</span>
-                    <span>Evidence: {obs.evidenceType.replace('_', ' ')}</span>
-                  </div>
-                  <div className="row-wrap" style={{ marginTop: 4 }}>
-                    <label className="sr-only" htmlFor={`status-${obs.id}`}>
-                      Review status
-                    </label>
-                    <select
-                      id={`status-${obs.id}`}
-                      className="select"
-                      style={{ width: 'auto', minWidth: 190 }}
-                      value={obs.status}
-                      onChange={(e) =>
-                        void setObservationStatus(obs.id, e.target.value as VerificationStatus)
-                      }
-                    >
-                      {REVIEW_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {statusLabel(st)}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="btn btn--danger btn--sm"
-                      onClick={() => void deleteObservation(obs.id)}
-                    >
-                      Delete draft
-                    </button>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
+                </div>
+                <span className="badge badge--demo">Device-local only</span>
+              </div>
 
-          {/* Issue Reports Queue */}
-          <div className="stack-3">
-            <h3 style={{ fontSize: '1.05rem' }}>Reported issues ({issues.length})</h3>
-            {issues.length === 0 ? (
-              <p className="helper-text">No local issue reports yet.</p>
-            ) : (
-              issues.map((iss) => (
-                <article key={iss.id} className="card stack-2">
-                  <div className="row-between">
-                    <strong>{iss.corridorOrStop}</strong>
-                    <span className="badge badge--demo">{iss.category.replace('_', ' ')}</span>
-                  </div>
-                  <p style={{ fontSize: '0.9rem' }}>{iss.details}</p>
-                  <div className="row-between">
-                    <span className="helper-text">Logged {formatShortDate(iss.createdAt)}</span>
-                    <select
-                      aria-label={`Status for issue ${iss.corridorOrStop}`}
-                      className="select"
-                      style={{ width: 'auto' }}
-                      value={iss.status}
-                      onChange={(e) =>
-                        void setIssueStatus(iss.id, e.target.value as VerificationStatus)
-                      }
-                    >
-                      {REVIEW_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {statusLabel(st)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-        </section>
-      )}
+              <div className="callout-box row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  <strong>
+                    {promotedVerifiedSegments.length} locally verified segment
+                    {promotedVerifiedSegments.length === 1 ? '' : 's'} active
+                  </strong>
+                  <p className="helper-text" style={{ marginTop: 2 }}>
+                    {promotedVerifiedSegments.length > 0
+                      ? 'Switch to Verified Mode to test your approved fieldwork in the planner and map.'
+                      : 'Approve a stop-linked observation with paid fare & ride time to unlock Verified Mode.'}
+                  </p>
+                </div>
+                {promotedVerifiedSegments.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn--forest btn--sm"
+                    onClick={() => {
+                      setDataMode('verified');
+                      navigate('/');
+                    }}
+                  >
+                    Test in Verified Mode
+                  </button>
+                )}
+              </div>
+
+              <div className="row-wrap">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  disabled={observations.length === 0}
+                  onClick={handleExportJson}
+                >
+                  Export JSON ({observations.length})
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  disabled={observations.length === 0}
+                  onClick={handleExportCsv}
+                >
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Import JSON file
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--outline btn--sm"
+                  onClick={handleExportPilotPack}
+                >
+                  Export Pilot Metrics Pack
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  className="sr-only"
+                  aria-label="Import observations JSON file"
+                  onChange={handleImportFile}
+                />
+              </div>
+
+              {importFeedback && (
+                <p className="helper-text" role="status">
+                  <strong>Import result:</strong> {importFeedback}
+                </p>
+              )}
+            </div>
+
+            {/* Pilot Acceptance Scorecard */}
+            <div className="card stack-3">
+              <div className="row-between">
+                <h3 style={{ fontSize: '1.05rem' }}>Pilot acceptance metrics (this device)</h3>
+                <span className="badge badge--muted">Local telemetry</span>
+              </div>
+              <div className="metric-grid">
+                <div className="metric-tile">
+                  <span className="metric-label">Median time to route</span>
+                  <strong className="metric-value tabular">
+                    {medianRouteSec ? `${medianRouteSec}s` : '—'}
+                  </strong>
+                  <span className="helper-text">{routeTimes.length} searches</span>
+                </div>
+                <div className="metric-tile">
+                  <span className="metric-label">Guided completions</span>
+                  <strong className="metric-value tabular">
+                    {guidedCompleted}/{guidedStarted}
+                  </strong>
+                  <span className="helper-text">Started vs completed</span>
+                </div>
+                <div className="metric-tile">
+                  <span className="metric-label">Step clarity rating</span>
+                  <strong className="metric-value tabular">
+                    {avgClarity ? `${avgClarity}/5` : '—'}
+                  </strong>
+                  <span className="helper-text">{tripFeedback.length} trip reviews</span>
+                </div>
+              </div>
+              {tripFeedback.length > 0 && (
+                <div className="stack-2">
+                  <p className="field-label">RECENT TRIP FEEDBACK</p>
+                  {tripFeedback.slice(0, 4).map((fb) => (
+                    <div key={fb.id} className="callout-box">
+                      <div className="row-between">
+                        <strong>{fb.corridor}</strong>
+                        <span className="badge badge--muted">
+                          {fb.reachedDestination ? 'Arrived' : 'Did not finish'} · Clarity {fb.stepClarity}/5
+                        </span>
+                      </div>
+                      <p className="helper-text" style={{ marginTop: 4 }}>
+                        Fare accuracy: {fb.fareAccuracy.replace('_', ' ')}
+                        {fb.actualFarePaidNgn !== null ? ` · Paid ${formatNaira(fb.actualFarePaidNgn)}` : ''}
+                        {fb.comment ? ` — "${fb.comment}"` : ''}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Observations Queue */}
+            <div className="stack-3">
+              <h3 style={{ fontSize: '1.05rem' }}>Field observations ({observations.length})</h3>
+              {observations.length === 0 ? (
+                <div className="empty-state">
+                  <p className="helper-text">
+                    No local field observations recorded yet. Use &ldquo;Log route observation&rdquo;
+                    or import a JSON pack.
+                  </p>
+                </div>
+              ) : (
+                observations.map((obs) => {
+                  const blockers = blockerByObsId.get(obs.id);
+                  const isLiveVerified = obs.status === 'approved' && !blockers;
+                  return (
+                    <article key={obs.id} className="card stack-2">
+                      <div className="row-between" style={{ flexWrap: 'wrap', gap: 6 }}>
+                        <strong>
+                          {obs.originName} → {obs.destinationName} ({modeLabel(obs.mode)})
+                        </strong>
+                        <div className="row-wrap">
+                          {isLiveVerified && (
+                            <span className="badge badge--easiest">Live in Verified Mode</span>
+                          )}
+                          <span className="badge badge--muted">{statusLabel(obs.status)}</span>
+                        </div>
+                      </div>
+                      <p className="helper-text">
+                        Board: {obs.boardingLandmark} · Alight: {obs.alightingLandmark}
+                      </p>
+                      <div className="journey-meta-row">
+                        {obs.farePaidNgn !== null && (
+                          <span className="tabular">Paid: {formatNaira(obs.farePaidNgn)}</span>
+                        )}
+                        {obs.fareQuotedNgn !== null && (
+                          <span className="tabular">Quoted: {formatNaira(obs.fareQuotedNgn)}</span>
+                        )}
+                        {obs.rideMinutes !== null && (
+                          <span className="tabular">Ride: {obs.rideMinutes} min</span>
+                        )}
+                        <span>{formatShortDate(obs.observedDate)} ({obs.timePeriod})</span>
+                        <span>Evidence: {obs.evidenceType.replace('_', ' ')}</span>
+                      </div>
+                      {blockers && blockers.length > 0 && (
+                        <p className="error-text" style={{ fontSize: '0.84rem' }}>
+                          Not promoted to Verified Mode yet: {blockers.join('; ')}.
+                        </p>
+                      )}
+                      <div className="row-wrap" style={{ marginTop: 4 }}>
+                        <label className="sr-only" htmlFor={`status-${obs.id}`}>
+                          Review status
+                        </label>
+                        <select
+                          id={`status-${obs.id}`}
+                          className="select"
+                          style={{ width: 'auto', minWidth: 190 }}
+                          value={obs.status}
+                          onChange={(e) =>
+                            void setObservationStatus(obs.id, e.target.value as VerificationStatus)
+                          }
+                        >
+                          {REVIEW_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {statusLabel(st)}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          className="btn btn--danger btn--sm"
+                          onClick={() => void deleteObservation(obs.id)}
+                        >
+                          Delete draft
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Issue Reports Queue */}
+            <div className="stack-3">
+              <h3 style={{ fontSize: '1.05rem' }}>Reported issues ({issues.length})</h3>
+              {issues.length === 0 ? (
+                <p className="helper-text">No local issue reports yet.</p>
+              ) : (
+                issues.map((iss) => (
+                  <article key={iss.id} className="card stack-2">
+                    <div className="row-between">
+                      <strong>{iss.corridorOrStop}</strong>
+                      <span className="badge badge--demo">{iss.category.replace('_', ' ')}</span>
+                    </div>
+                    <p style={{ fontSize: '0.9rem' }}>{iss.details}</p>
+                    <div className="row-between">
+                      <span className="helper-text">Logged {formatShortDate(iss.createdAt)}</span>
+                      <select
+                        aria-label={`Status for issue ${iss.corridorOrStop}`}
+                        className="select"
+                        style={{ width: 'auto' }}
+                        value={iss.status}
+                        onChange={(e) =>
+                          void setIssueStatus(iss.id, e.target.value as VerificationStatus)
+                        }
+                      >
+                        {REVIEW_STATUSES.map((st) => (
+                          <option key={st} value={st}>
+                            {statusLabel(st)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </section>
+        );
+      })()}
     </div>
   );
 };

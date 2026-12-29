@@ -27,10 +27,17 @@ export interface NetworkDataset {
   carHailing: CarHailingComparison[];
 }
 
-export function getNetworkDataset(mode: DataMode): NetworkDataset {
+export function getNetworkDataset(
+  mode: DataMode,
+  extraVerifiedSegments: RouteSegment[] = []
+): NetworkDataset {
   if (mode === 'verified') {
+    const base = VERIFIED_SEGMENTS.filter((s) => s.status === 'approved');
+    const extra = extraVerifiedSegments.filter(
+      (s) => s.status === 'approved' && s.dataset === 'verified'
+    );
     return {
-      segments: VERIFIED_SEGMENTS.filter((s) => s.status === 'approved'),
+      segments: [...base, ...extra],
       transfers: VERIFIED_TRANSFERS.filter((t) => t.status === 'approved'),
       carHailing: VERIFIED_CAR_HAILING,
     };
@@ -127,6 +134,10 @@ function buildLegFromEdge(edge: GraphEdge, peak: boolean): JourneyLeg | null {
       alightingInstruction: s.alightingInstruction,
       fareMinNgn: fareRange.minNgn,
       fareMaxNgn: fareRange.maxNgn,
+      offPeakFareMinNgn: s.fare.offPeak.minNgn,
+      offPeakFareMaxNgn: s.fare.offPeak.maxNgn,
+      peakFareMinNgn: s.fare.peak.minNgn,
+      peakFareMaxNgn: s.fare.peak.maxNgn,
       quotedMinNgn: fareRange.quotedMinNgn,
       quotedMaxNgn: fareRange.quotedMaxNgn,
       paidMinNgn: fareRange.paidMinNgn,
@@ -158,6 +169,7 @@ export interface PlanJourneyParams {
   dataMode: DataMode;
   filters?: Partial<RouteFilterOptions>;
   customDataset?: NetworkDataset;
+  extraVerifiedSegments?: RouteSegment[];
   referenceHour?: number;
   now?: Date;
 }
@@ -184,6 +196,7 @@ export function planJourneys(params: PlanJourneyParams): RouteQueryResult {
     period,
     dataMode,
     customDataset,
+    extraVerifiedSegments,
     referenceHour,
     now,
   } = params;
@@ -224,7 +237,7 @@ export function planJourneys(params: PlanJourneyParams): RouteQueryResult {
     };
   }
 
-  const dataset = customDataset ?? getNetworkDataset(dataMode);
+  const dataset = customDataset ?? getNetworkDataset(dataMode, extraVerifiedSegments);
 
   const carHailing =
     dataset.carHailing.find(
@@ -536,9 +549,16 @@ export function planJourneys(params: PlanJourneyParams): RouteQueryResult {
       a.transfers - b.transfers
   )[0];
 
+  const boardingComplexity = (j: JourneyOption) => {
+    const restrictionsPenalty = j.legs.filter((l) => Boolean(l.restrictionsNote)).length * 2;
+    const waitSpreadPenalty = (j.totalWaitMax - j.totalWaitMin) * 0.25;
+    return j.transfers * 10 + j.totalWalkMax + restrictionsPenalty + waitSpreadPenalty;
+  };
+
   const easiest = [...filtered].sort(
     (a, b) =>
       a.transfers - b.transfers ||
+      boardingComplexity(a) - boardingComplexity(b) ||
       a.totalWalkMax - b.totalWalkMax ||
       midTime(a) - midTime(b)
   )[0];

@@ -43,10 +43,26 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     await expect(page.getByText(/step 2 of/i)).toBeVisible();
   });
 
-  test('navigates across Explore, Saved, Community, and Profile cleanly', async ({ page }) => {
+  test('navigates across Explore (Map, Fare Check, Phrasebook, Guide), Saved, Community, and Profile cleanly', async ({
+    page,
+  }) => {
     await page.goto('/explore');
     await expect(page.getByRole('heading', { name: /explore abuja/i })).toBeVisible();
-    await page.getByRole('tab', { name: /abuja street-smart guide/i }).click();
+
+    // Fare Check ("Is this fare fair?")
+    await page.getByRole('tab', { name: /fare check/i }).click();
+    await page.getByLabel(/price driver quoted/i).fill('2000');
+    await page.getByRole('button', { name: /check this fare/i }).click();
+    await expect(page.getByText(/above typical max/i)).toBeVisible();
+
+    // Callout Phrasebook
+    await page.getByRole('tab', { name: /callout phrasebook/i }).click();
+    await page.getByRole('button', { name: /open full-screen callout card/i }).first().click();
+    await expect(page.getByRole('dialog', { name: /full-screen destination call card/i })).toBeVisible();
+    await page.getByRole('button', { name: /^close$/i }).click();
+
+    // Street-smart guide
+    await page.getByRole('tab', { name: /street-smart guide/i }).click();
     await expect(page.getByText(/bus vs shuttle vs keke/i)).toBeVisible();
 
     await page.goto('/saved');
@@ -55,5 +71,16 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
 
     await page.goto('/profile');
     await expect(page.getByRole('heading', { name: /guest profile/i })).toBeVisible();
+    await page.getByRole('button', { name: /^night$/i }).click();
+    const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    expect(theme).toBe('dark');
+  });
+
+  test('shows honest offline banner when network disconnects', async ({ page, context }) => {
+    await page.goto('/');
+    await context.setOffline(true);
+    await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    await expect(page.getByText(/you are offline/i)).toBeVisible();
+    await context.setOffline(false);
   });
 });
