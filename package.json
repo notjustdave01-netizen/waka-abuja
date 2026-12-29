@@ -3,7 +3,7 @@
   "private": true,
   "version": "3.0.0-pilot.1",
   "type": "module",
-  "description": "Waka 3.0 — Mobile-first public transport journey planner for Abuja, Nigeria",
+  "description": "Waka 3.0 \u2014 Mobile-first public transport journey planner for Abuja, Nigeria",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -11,9 +11,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "start": "node server.mjs"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.5"

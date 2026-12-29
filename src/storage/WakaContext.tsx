@@ -1,8 +1,28 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   promoteApprovedObservations,
   type PromotionBlocker,
 } from '../engine/verifiedPromotion';
+import {
+  deleteCloudJourney,
+  deleteCloudObservation,
+  saveCloudIssue,
+  saveCloudJourney,
+  saveCloudObservation,
+  saveCloudTripFeedback,
+  saveCloudUserProfile,
+  subscribeCloudObservations,
+  subscribeCloudSavedJourneys,
+  subscribeCloudUserProfile,
+} from '../firebase/cloudSync';
+import {
+  auth,
+  isEmbeddedWebview,
+  isPilotAdminUser,
+  signInWithGooglePopup,
+  signOutFirebase,
+} from '../firebase/firebase';
 import type {
   ActiveGuidedTrip,
   CommunityObservation,
@@ -28,7 +48,19 @@ import {
 } from './preferences';
 import type { WakaRepository } from './repository';
 
+export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
+
 interface WakaContextValue {
+  user: User | null;
+  authLoading: boolean;
+  authError: string | null;
+  needsStandaloneBrowser: boolean;
+  isPilotAdmin: boolean;
+  cloudSyncStatus: CloudSyncStatus;
+  signInWithGoogle: () => Promise<boolean>;
+  signOut: () => Promise<void>;
+  dismissAuthError: () => void;
+
   preferences: UserPreferences;
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   setDataMode: (mode: DataMode) => void;
@@ -89,6 +121,14 @@ export const WakaProvider: React.FC<{
   children: React.ReactNode;
   repository?: WakaRepository;
 }> = ({ children, repository = localRepository }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(Boolean(auth));
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [needsStandaloneBrowser, setNeedsStandaloneBrowser] = useState<boolean>(() =>
+    isEmbeddedWebview()
+  );
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('local');
+
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
   const [savedJourneys, setSavedJourneys] = useState<SavedJourneyRecord[]>([]);
   const [recentSearches, setRecentSearches] = useState<RecentSearchRecord[]>([]);
@@ -102,6 +142,8 @@ export const WakaProvider: React.FC<{
   );
   const [storageError, setStorageError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+
+  const isPilotAdmin = useMemo(() => isPilotAdminUser(user), [user]);
 
   const promotion = useMemo(() => promoteApprovedObservations(observations), [observations]);
 
@@ -173,16 +215,164 @@ export const WakaProvider: React.FC<{
     };
   }, [repository]);
 
-  const updatePreferences = useCallback((patch: Partial<UserPreferences>) => {
-    setPreferences((prev) => {
-      const next = { ...prev, ...patch };
-      const ok = savePreferences(next);
-      if (!ok) {
-        setStorageError('Preferences could not be saved in browser storage.');
+  // Firebase Auth state + scoped Firestore real-time subscriptions
+  useEffect(() => {
+    if (!auth) {
+      setAuthLoading(false);
+      return;
+    }
+    let unsubProfile: (() => void) | null = null;
+    let unsubSaved: (() => void) | null = null;
+    let unsubObs: (() => void) | null = null;
+
+    const cleanupSubs = () => {
+      unsubProfile?.();
+      unsubSaved?.();
+      unsubObs?.();
+      unsubProfile = null;
+      unsubSaved = null;
+      unsubObs = null;
+    };
+
+    const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
+      cleanupSubs();
+      setUser(nextUser);
+      setAuthLoading(false);
+
+      if (!nextUser) {
+        setCloudSyncStatus('local');
+        return;
       }
-      return next;
+
+      setCloudSyncStatus('syncing');
+      const onErr = (msg: string) => {
+        setCloudSyncStatus('error');
+        setStorageError(`Cloud sync error: ${msg}`);
+      };
+
+      // Seed profile displayName from Google if unset locally
+      if (nextUser.displayName) {
+        setPreferences((prev) => {
+          if (prev.displayName) return prev;
+          const next = { ...prev, displayName: nextUser.displayName!.slice(0, 60) };
+          savePreferences(next);
+          void saveCloudUserProfile(nextUser, next).catch(() => {});
+          return next;
+        });
+      }
+
+      unsubProfile = subscribeCloudUserProfile(
+        nextUser,
+        (cloudPrefs) => {
+          setPreferences((prev) => {
+            const merged: UserPreferences = {
+              ...prev,
+              ...(cloudPrefs.displayName !== undefined ? { displayName: cloudPrefs.displayName } : {}),
+              ...(cloudPrefs.dataMode !== undefined ? { dataMode: cloudPrefs.dataMode } : {}),
+              ...(cloudPrefs.preferredModes !== undefined
+                ? { preferredModes: cloudPrefs.preferredModes }
+                : {}),
+              ...(cloudPrefs.maxWalkMinutes !== undefined
+                ? { maxWalkMinutes: cloudPrefs.maxWalkMinutes }
+                : {}),
+              ...(cloudPrefs.favoriteLocationIds !== undefined
+                ? { favoriteLocationIds: cloudPrefs.favoriteLocationIds }
+                : {}),
+              ...(cloudPrefs.reducedMotionOverride !== undefined
+                ? { reducedMotionOverride: cloudPrefs.reducedMotionOverride }
+                : {}),
+              ...(cloudPrefs.theme !== undefined ? { theme: cloudPrefs.theme } : {}),
+            };
+            savePreferences(merged);
+            return merged;
+          });
+          setCloudSyncStatus('synced');
+        },
+        onErr
+      );
+
+      unsubSaved = subscribeCloudSavedJourneys(
+        nextUser,
+        (cloudSaved) => {
+          setSavedJourneys((local) => {
+            const byId = new Map<string, SavedJourneyRecord>();
+            for (const item of local) byId.set(item.id, item);
+            for (const item of cloudSaved) {
+              byId.set(item.id, item);
+              void repository.saveJourney(item).catch(() => {});
+            }
+            return Array.from(byId.values()).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+          });
+          setCloudSyncStatus('synced');
+        },
+        onErr
+      );
+
+      unsubObs = subscribeCloudObservations(
+        nextUser,
+        (cloudObs) => {
+          setObservations((local) => {
+            const byId = new Map<string, CommunityObservation>();
+            for (const o of local) byId.set(o.id, o);
+            for (const o of cloudObs) {
+              byId.set(o.id, o);
+              void repository.upsertObservation(o).catch(() => {});
+            }
+            return Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          });
+          setCloudSyncStatus('synced');
+        },
+        onErr
+      );
     });
+
+    return () => {
+      cleanupSubs();
+      unsubAuth();
+    };
+  }, [repository]);
+
+  const signInWithGoogle = useCallback(async (): Promise<boolean> => {
+    setAuthError(null);
+    const result = await signInWithGooglePopup();
+    if (result.needsStandaloneBrowser) {
+      setNeedsStandaloneBrowser(true);
+    }
+    if (result.error) {
+      setAuthError(result.error);
+      return false;
+    }
+    if (result.user) {
+      void saveCloudUserProfile(result.user, preferences).catch(() => {});
+      return true;
+    }
+    return false;
+  }, [preferences]);
+
+  const signOut = useCallback(async () => {
+    setAuthError(null);
+    await signOutFirebase();
+    setCloudSyncStatus('local');
   }, []);
+
+  const dismissAuthError = useCallback(() => setAuthError(null), []);
+
+  const updatePreferences = useCallback(
+    (patch: Partial<UserPreferences>) => {
+      setPreferences((prev) => {
+        const next = { ...prev, ...patch };
+        const ok = savePreferences(next);
+        if (!ok) {
+          setStorageError('Preferences could not be saved in browser storage.');
+        }
+        if (user) {
+          void saveCloudUserProfile(user, next).catch(() => {});
+        }
+        return next;
+      });
+    },
+    [user]
+  );
 
   const setDataMode = useCallback(
     (mode: DataMode) => updatePreferences({ dataMode: mode }),
@@ -198,10 +388,13 @@ export const WakaProvider: React.FC<{
           : [...prev.favoriteLocationIds, locationId];
         const next = { ...prev, favoriteLocationIds };
         savePreferences(next);
+        if (user) {
+          void saveCloudUserProfile(user, next).catch(() => {});
+        }
         return next;
       });
     },
-    []
+    [user]
   );
 
   const saveJourneyOffline = useCallback(
@@ -218,13 +411,16 @@ export const WakaProvider: React.FC<{
         await repository.saveJourney(record);
         const updated = await repository.listSavedJourneys();
         setSavedJourneys(updated);
+        if (user) {
+          void saveCloudJourney(user, record).catch(() => {});
+        }
         return true;
       } catch {
         setStorageError('Could not save this journey to device storage. Check available space.');
         return false;
       }
     },
-    [repository, savedJourneys]
+    [repository, savedJourneys, user]
   );
 
   const removeSavedJourney = useCallback(
@@ -232,11 +428,14 @@ export const WakaProvider: React.FC<{
       try {
         await repository.deleteSavedJourney(id);
         setSavedJourneys((prev) => prev.filter((s) => s.id !== id));
+        if (user) {
+          void deleteCloudJourney(id).catch(() => {});
+        }
       } catch {
         setStorageError('Could not remove saved journey from device storage.');
       }
     },
-    [repository]
+    [repository, user]
   );
 
   const isJourneySaved = useCallback(
@@ -280,13 +479,16 @@ export const WakaProvider: React.FC<{
         await repository.upsertObservation(obs);
         const updated = await repository.listObservations();
         setObservations(updated);
+        if (user) {
+          void saveCloudObservation(user, obs).catch(() => {});
+        }
         return true;
       } catch {
         setStorageError('Could not store your field observation locally.');
         return false;
       }
     },
-    [repository]
+    [repository, user]
   );
 
   const setObservationStatus = useCallback(
@@ -295,11 +497,17 @@ export const WakaProvider: React.FC<{
         await repository.updateObservationStatus(id, status, reviewerNote);
         const updated = await repository.listObservations();
         setObservations(updated);
+        if (user) {
+          const target = updated.find((o) => o.id === id);
+          if (target) {
+            void saveCloudObservation(user, target).catch(() => {});
+          }
+        }
       } catch {
         setStorageError('Could not update observation review status.');
       }
     },
-    [repository]
+    [repository, user]
   );
 
   const deleteObservation = useCallback(
@@ -307,11 +515,14 @@ export const WakaProvider: React.FC<{
       try {
         await repository.deleteObservation(id);
         setObservations((prev) => prev.filter((o) => o.id !== id));
+        if (user) {
+          void deleteCloudObservation(id).catch(() => {});
+        }
       } catch {
         setStorageError('Could not delete observation.');
       }
     },
-    [repository]
+    [repository, user]
   );
 
   const submitIssueReport = useCallback(
@@ -326,13 +537,16 @@ export const WakaProvider: React.FC<{
         await repository.addIssueReport(full);
         const updated = await repository.listIssueReports();
         setIssues(updated);
+        if (user) {
+          void saveCloudIssue(user, full).catch(() => {});
+        }
         return true;
       } catch {
         setStorageError('Could not save issue report on this device.');
         return false;
       }
     },
-    [repository]
+    [repository, user]
   );
 
   const setIssueStatus = useCallback(
@@ -380,13 +594,16 @@ export const WakaProvider: React.FC<{
         await repository.addTripFeedback(full);
         const updated = await repository.listTripFeedback();
         setTripFeedback(updated);
+        if (user) {
+          void saveCloudTripFeedback(user, full).catch(() => {});
+        }
         return true;
       } catch {
         setStorageError('Could not save trip feedback locally.');
         return false;
       }
     },
-    [repository]
+    [repository, user]
   );
 
   const startGuidedTrip = useCallback(
@@ -471,6 +688,15 @@ export const WakaProvider: React.FC<{
 
   const value = useMemo<WakaContextValue>(
     () => ({
+      user,
+      authLoading,
+      authError,
+      needsStandaloneBrowser,
+      isPilotAdmin,
+      cloudSyncStatus,
+      signInWithGoogle,
+      signOut,
+      dismissAuthError,
       preferences,
       updatePreferences,
       setDataMode,
@@ -506,6 +732,15 @@ export const WakaProvider: React.FC<{
       hydrated,
     }),
     [
+      user,
+      authLoading,
+      authError,
+      needsStandaloneBrowser,
+      isPilotAdmin,
+      cloudSyncStatus,
+      signInWithGoogle,
+      signOut,
+      dismissAuthError,
       preferences,
       updatePreferences,
       setDataMode,

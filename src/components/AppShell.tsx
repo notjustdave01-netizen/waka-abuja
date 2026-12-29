@@ -22,6 +22,8 @@ const NAV_ITEMS = [
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
+    user,
+    cloudSyncStatus,
     preferences,
     updatePreferences,
     setDataMode,
@@ -86,6 +88,17 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             type="button"
             className="theme-toggle-btn"
             style={{ width: '100%', justifyContent: 'flex-start', paddingLeft: 12 }}
+            onClick={() => navigate('/profile')}
+          >
+            <ProfileIcon size={16} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {user ? user.displayName || user.email || 'Account' : 'Sign in / Account'}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            style={{ width: '100%', justifyContent: 'flex-start', paddingLeft: 12 }}
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to Day mode' : 'Switch to Dark mode'}
           >
@@ -102,7 +115,13 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </span>
             {!isOnline && <span className="status-pill status-pill--offline">Offline</span>}
           </div>
-          <span>Local-first test build · No server sync</span>
+          <span>
+            {user
+              ? cloudSyncStatus === 'synced'
+                ? 'Cloud synced · Offline ready'
+                : 'Signed in · Syncing'
+              : 'Guest mode · Sign in to sync'}
+          </span>
         </div>
       </aside>
 
@@ -128,6 +147,15 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             >
               {preferences.dataMode === 'demo' ? 'Demo data' : 'Verified'}
             </span>
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={() => navigate('/profile')}
+              aria-label={user ? 'Open account settings' : 'Sign in to Waka'}
+              title={user ? user.email || 'Account' : 'Sign in'}
+            >
+              <ProfileIcon size={17} />
+            </button>
             <button
               type="button"
               className="theme-toggle-btn"

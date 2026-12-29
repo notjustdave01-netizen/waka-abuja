@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile & Preferences",
+      "description": "Private per-user profile, saved preferences, and favorite Abuja locations.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 320 },
+        "photoURL": { "type": "string", "maxLength": 2048 },
+        "dataMode": { "type": "string", "enum": ["demo", "verified"] },
+        "preferredModes": { "type": "array", "maxItems": 3 },
+        "maxWalkMinutes": { "type": "number", "minimum": 5, "maximum": 30 },
+        "favoriteLocationIds": { "type": "array", "maxItems": 30 },
+        "reducedMotionOverride": { "type": "boolean" },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["uid", "displayName", "dataMode", "preferredModes", "maxWalkMinutes", "favoriteLocationIds", "reducedMotionOverride", "theme", "updatedAt"]
+    },
+    "SavedJourney": {
+      "title": "Saved Journey",
+      "description": "Cloud-synced offline journey itinerary owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "savedAt": { "type": "string", "maxLength": 40 },
+        "label": { "type": "string", "maxLength": 120 },
+        "originId": { "type": "string", "maxLength": 80 },
+        "destinationId": { "type": "string", "maxLength": 80 },
+        "journeyJson": { "type": "string", "maxLength": 50000 }
+      },
+      "required": ["id", "ownerId", "savedAt", "originId", "destinationId", "journeyJson"]
+    },
+    "CommunityObservation": {
+      "title": "Community Field Observation",
+      "description": "Commuter-logged Abuja route observation; drafts are private to owner/admin and approved records power Verified Mode.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
+        "originName": { "type": "string", "maxLength": 100 },
+        "destinationName": { "type": "string", "maxLength": 100 },
+        "originLocationId": { "type": "string", "maxLength": 80 },
+        "destinationLocationId": { "type": "string", "maxLength": 80 },
+        "fromStopId": { "type": "string", "maxLength": 80 },
+        "toStopId": { "type": "string", "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["bus", "shuttle", "keke"] },
+        "boardingLandmark": { "type": "string", "maxLength": 200 },
+        "alightingLandmark": { "type": "string", "maxLength": 200 },
+        "roadSide": { "type": "string", "maxLength": 200 },
+        "transferInstructions": { "type": "string", "maxLength": 300 },
+        "destinationCall": { "type": "string", "maxLength": 120 },
+        "handGestureDescription": { "type": "string", "maxLength": 200 },
+        "fareQuotedNgn": { "type": "number" },
+        "farePaidNgn": { "type": "number" },
+        "waitMinutes": { "type": "number" },
+        "rideMinutes": { "type": "number" },
+        "walkMinutes": { "type": "number" },
+        "observedDate": { "type": "string", "maxLength": 20 },
+        "timePeriod": { "type": "string", "enum": ["morning", "afternoon", "evening"] },
+        "evidenceType": { "type": "string", "enum": ["personally_travelled", "observed", "reported"] },
+        "accessibilityNotes": { "type": "string", "maxLength": 300 },
+        "additionalNotes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "submitted_for_review", "needs_verification", "reviewed", "approved", "stale"] },
+        "reviewerNote": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["id", "ownerId", "createdAt", "updatedAt", "originName", "destinationName", "mode", "boardingLandmark", "alightingLandmark", "roadSide", "transferInstructions", "destinationCall", "handGestureDescription", "observedDate", "timePeriod", "evidenceType", "accessibilityNotes", "additionalNotes", "status"]
+    },
+    "IssueReport": {
+      "title": "Route Issue Report",
+      "description": "User-reported fare, stop, or direction issue.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "enum": ["wrong_price", "moved_stop", "unavailable_service", "confusing_directions", "missing_route"] },
+        "corridorOrStop": { "type": "string", "maxLength": 120 },
+        "details": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["draft", "submitted_for_review", "needs_verification", "reviewed", "approved", "stale"] },
+        "journeyId": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["id", "ownerId", "createdAt", "category", "corridorOrStop", "details", "status"]
+    },
+    "TripFeedback": {
+      "title": "Post-Trip Pilot Feedback",
+      "description": "Clarity and fare accuracy feedback submitted after completing a guided trip.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "corridor": { "type": "string", "maxLength": 160 },
+        "journeySignature": { "type": "string", "maxLength": 200 },
+        "dataMode": { "type": "string", "enum": ["demo", "verified"] },
+        "reachedDestination": { "type": "boolean" },
+        "stepClarity": { "type": "number", "minimum": 1, "maximum": 5 },
+        "fareAccuracy": { "type": "string", "enum": ["lower", "in_range", "higher", "not_sure"] },
+        "actualFarePaidNgn": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["id", "ownerId", "createdAt", "corridor", "journeySignature", "dataMode", "reachedDestination", "stepClarity", "fareAccuracy", "comment"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Private user profile and preferences document"
+    },
+    "/savedJourneys/{docId}": {
+      "schema": "SavedJourney",
+      "description": "Per-user cloud-synced saved journeys"
+    },
+    "/observations/{obsId}": {
+      "schema": "CommunityObservation",
+      "description": "Community fieldwork observations"
+    },
+    "/issues/{issueId}": {
+      "schema": "IssueReport",
+      "description": "User-reported transit issues"
+    },
+    "/tripFeedback/{feedbackId}": {
+      "schema": "TripFeedback",
+      "description": "Post-trip pilot feedback entries"
+    }
+  }
+}

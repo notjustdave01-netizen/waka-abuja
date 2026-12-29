@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ModeIcon } from '../components/Icons';
 import { resetOnboarding } from '../components/Onboarding';
 import { modeLabel } from '../engine/format';
+import { getStandaloneSignInUrl } from '../firebase/firebase';
 import {
   exportFullLocalBackup,
   triggerFileDownload,
@@ -17,6 +18,15 @@ interface BeforeInstallPromptEvent extends Event {
 
 export const ProfilePage: React.FC = () => {
   const {
+    user,
+    authLoading,
+    authError,
+    needsStandaloneBrowser,
+    isPilotAdmin,
+    cloudSyncStatus,
+    signInWithGoogle,
+    signOut,
+    dismissAuthError,
     preferences,
     updatePreferences,
     setDataMode,
@@ -34,9 +44,14 @@ export const ProfilePage: React.FC = () => {
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installMsg, setInstallMsg] = useState<string | null>(null);
   const backupInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setNameInput(preferences.displayName);
+  }, [preferences.displayName]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -59,10 +74,23 @@ export const ProfilePage: React.FC = () => {
     setInstallPrompt(null);
   };
 
+  const handleGoogleSignIn = async () => {
+    setSigningIn(true);
+    try {
+      await signInWithGoogle();
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
   const handleSaveName = (e: React.FormEvent) => {
     e.preventDefault();
     updatePreferences({ displayName: nameInput.trim() });
-    setSavedMsg('Local guest profile updated on this device.');
+    setSavedMsg(
+      user
+        ? 'Profile updated and synced to your Waka account.'
+        : 'Local guest profile updated on this device.'
+    );
   };
 
   const togglePreferredMode = (mode: PublicTransportMode) => {
@@ -176,12 +204,120 @@ export const ProfilePage: React.FC = () => {
   return (
     <div className="page-container stack-4" style={{ maxWidth: 780 }}>
       <header>
-        <h1 style={{ fontSize: '1.6rem' }}>Guest Profile &amp; Settings</h1>
+        <h1 style={{ fontSize: '1.6rem' }}>
+          {user ? 'Your Waka Account & Settings' : 'Guest Profile & Settings'}
+        </h1>
         <p className="helper-text" style={{ marginTop: 4 }}>
-          No account or sign-in required. All preferences, saved journeys, and fieldwork drafts are
-          stored locally on this device and are not synced to any server.
+          {user
+            ? 'Signed in with Google. Your preferences, saved Abuja journeys, and fieldwork sync across devices and stay cached offline.'
+            : 'Use Waka as a guest on this device, or sign in with Google to create your account and sync saved routes across devices.'}
         </p>
       </header>
+
+      {/* Account Creation / Google Sign-In & Cloud Sync */}
+      <section className="card card--forest stack-3" aria-label="Waka account and cloud sync">
+        {authLoading ? (
+          <p style={{ color: 'var(--waka-on-dark-muted)' }}>Checking account status…</p>
+        ) : user ? (
+          <div className="row-between" style={{ flexWrap: 'wrap', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt=""
+                  width={44}
+                  height={44}
+                  style={{ borderRadius: '50%', border: '2px solid var(--waka-yellow)' }}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: '50%',
+                    background: 'var(--waka-yellow)',
+                    color: 'var(--waka-midnight)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 800,
+                    fontSize: '1.1rem',
+                  }}
+                >
+                  {(user.displayName || user.email || 'W')[0].toUpperCase()}
+                </span>
+              )}
+              <div>
+                <div className="row-wrap" style={{ gap: 6 }}>
+                  <strong style={{ color: 'var(--waka-on-dark)', fontSize: '1.05rem' }}>
+                    {user.displayName || 'Waka Commuter'}
+                  </strong>
+                  <span className="status-pill status-pill--verified">
+                    {cloudSyncStatus === 'synced'
+                      ? 'Cloud synced'
+                      : cloudSyncStatus === 'syncing'
+                        ? 'Syncing…'
+                        : 'Signed in'}
+                  </span>
+                  {isPilotAdmin && <span className="status-pill status-pill--demo">Pilot Admin</span>}
+                </div>
+                <p style={{ fontSize: '0.84rem', color: 'var(--waka-on-dark-muted)', marginTop: 2 }}>
+                  {user.email}
+                </p>
+              </div>
+            </div>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => void signOut()}>
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <div className="stack-3">
+            <div className="row-between" style={{ flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <h2 style={{ fontSize: '1.15rem', color: 'var(--waka-on-dark)' }}>
+                  Create an account or sign in
+                </h2>
+                <p style={{ fontSize: '0.88rem', color: 'var(--waka-on-dark-muted)', marginTop: 4 }}>
+                  One-tap Google Sign-In backs up your saved Abuja routes, favourite stops, theme,
+                  and community fieldwork to the cloud — no passwords to remember.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={signingIn}
+                onClick={() => void handleGoogleSignIn()}
+              >
+                {signingIn ? 'Opening Google Sign-In…' : 'Continue with Google'}
+              </button>
+            </div>
+            {needsStandaloneBrowser && (
+              <div className="row-wrap">
+                <a
+                  href={getStandaloneSignInUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--secondary btn--sm"
+                >
+                  Open in Browser to Sign In ↗
+                </a>
+              </div>
+            )}
+          </div>
+        )}
+
+        {authError && (
+          <div className="row-between" role="alert" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ color: '#FCE588', fontSize: '0.86rem', fontWeight: 600 }}>
+              {authError}
+            </span>
+            <button type="button" className="btn btn--secondary btn--sm" onClick={dismissAuthError}>
+              Dismiss
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Install PWA Banner (when supported by browser) */}
       {installPrompt && (

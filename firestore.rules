@@ -1,0 +1,253 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - /users/{userId}: uid (string, immutable), displayName (string <= 80), email (optional string <= 320), photoURL (optional URL <= 2048),
+//   dataMode ('demo'|'verified'), preferredModes (list 1..3), maxWalkMinutes (5..30), favoriteLocationIds (list <= 30),
+//   reducedMotionOverride (bool), theme ('light'|'dark'|'system'), updatedAt (string <= 40).
+// - /savedJourneys/{docId}: id, ownerId (immutable), savedAt, label (optional), originId, destinationId, journeyJson (<= 50000).
+// - /observations/{obsId}: id, ownerId (immutable), createdAt (immutable), updatedAt, originName, destinationName,
+//   optional stop/location IDs, mode, boardingLandmark, alightingLandmark, roadSide, transferInstructions,
+//   destinationCall, handGestureDescription, optional nullable numeric fares/times, observedDate, timePeriod,
+//   evidenceType, accessibilityNotes, additionalNotes, status, optional reviewerNote.
+// - /issues/{issueId}: id, ownerId (immutable), createdAt (immutable), category, corridorOrStop, details, status, optional journeyId.
+// - /tripFeedback/{feedbackId}: id, ownerId (immutable), createdAt (immutable), corridor, journeySignature, dataMode,
+//   reachedDestination, stepClarity (1..5), fareAccuracy, optional nullable actualFarePaidNgn, comment.
+//
+// Access Matrix:
+// - /users/{userId}: get/list/create/update/delete -> owner only (userId == request.auth.uid).
+// - /savedJourneys/{docId}: get/list/create/update/delete -> owner only (ownerId == request.auth.uid).
+// - /observations/{obsId}: get/list -> admin OR owner OR approved status (signed-in);
+//   create -> authenticated (ownerId == request.auth.uid; non-admin status must be 'draft' or 'submitted_for_review');
+//   update -> admin (can review/approve/set reviewerNote) OR owner (cannot set status to 'approved'/'reviewed'/'stale' or edit reviewerNote);
+//   delete -> admin OR owner.
+// - /issues/{issueId}: get/list -> admin OR owner; create -> owner (status 'draft'|'submitted_for_review');
+//   update -> admin only; delete -> admin OR owner.
+// - /tripFeedback/{feedbackId}: get/list -> admin OR owner; create -> owner; update -> denied; delete -> admin OR owner.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'notjustdave01@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 320
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNullableNumber(data, key, minVal, maxVal) {
+      return !(key in data)
+        || data[key] == null
+        || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isValidStatus(s) {
+      return s in ['draft', 'submitted_for_review', 'needs_verification', 'reviewed', 'approved', 'stale'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'dataMode', 'preferredModes', 'maxWalkMinutes',
+          'favoriteLocationIds', 'reducedMotionOverride', 'theme', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'dataMode', 'preferredModes',
+          'maxWalkMinutes', 'favoriteLocationIds', 'reducedMotionOverride', 'theme', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() <= 80
+        && (!('email' in data) || data.email == '' || isValidEmail(data.email))
+        && (!('photoURL' in data) || data.photoURL == '' || isValidUrl(data.photoURL))
+        && data.dataMode in ['demo', 'verified']
+        && data.preferredModes is list && data.preferredModes.size() >= 1 && data.preferredModes.size() <= 3
+        && data.maxWalkMinutes is number && data.maxWalkMinutes >= 5 && data.maxWalkMinutes <= 30
+        && data.favoriteLocationIds is list && data.favoriteLocationIds.size() <= 30
+        && data.reducedMotionOverride is bool
+        && data.theme in ['light', 'dark', 'system']
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidSavedJourney(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'savedAt', 'originId', 'destinationId', 'journeyJson'])
+        && data.keys().hasOnly(['id', 'ownerId', 'savedAt', 'label', 'originId', 'destinationId', 'journeyJson'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.savedAt is string && data.savedAt.size() <= 40
+        && isOptionalString(data, 'label', 120)
+        && data.originId is string && data.originId.size() >= 1 && data.originId.size() <= 80
+        && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 80
+        && data.journeyJson is string && data.journeyJson.size() >= 2 && data.journeyJson.size() <= 50000;
+    }
+
+    function isValidObservation(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'createdAt', 'updatedAt', 'originName', 'destinationName',
+          'mode', 'boardingLandmark', 'alightingLandmark', 'roadSide', 'transferInstructions',
+          'destinationCall', 'handGestureDescription', 'observedDate', 'timePeriod',
+          'evidenceType', 'accessibilityNotes', 'additionalNotes', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'createdAt', 'updatedAt', 'originName', 'destinationName',
+          'originLocationId', 'destinationLocationId', 'fromStopId', 'toStopId',
+          'mode', 'boardingLandmark', 'alightingLandmark', 'roadSide', 'transferInstructions',
+          'destinationCall', 'handGestureDescription', 'fareQuotedNgn', 'farePaidNgn',
+          'waitMinutes', 'rideMinutes', 'walkMinutes', 'observedDate', 'timePeriod',
+          'evidenceType', 'accessibilityNotes', 'additionalNotes', 'status', 'reviewerNote'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.originName is string && data.originName.size() >= 1 && data.originName.size() <= 100
+        && data.destinationName is string && data.destinationName.size() >= 1 && data.destinationName.size() <= 100
+        && isOptionalString(data, 'originLocationId', 80)
+        && isOptionalString(data, 'destinationLocationId', 80)
+        && isOptionalString(data, 'fromStopId', 80)
+        && isOptionalString(data, 'toStopId', 80)
+        && data.mode in ['bus', 'shuttle', 'keke']
+        && data.boardingLandmark is string && data.boardingLandmark.size() >= 1 && data.boardingLandmark.size() <= 200
+        && data.alightingLandmark is string && data.alightingLandmark.size() >= 1 && data.alightingLandmark.size() <= 200
+        && data.roadSide is string && data.roadSide.size() <= 200
+        && data.transferInstructions is string && data.transferInstructions.size() <= 300
+        && data.destinationCall is string && data.destinationCall.size() <= 120
+        && data.handGestureDescription is string && data.handGestureDescription.size() <= 200
+        && isOptionalNullableNumber(data, 'fareQuotedNgn', 0, 100000)
+        && isOptionalNullableNumber(data, 'farePaidNgn', 0, 100000)
+        && isOptionalNullableNumber(data, 'waitMinutes', 0, 300)
+        && isOptionalNullableNumber(data, 'rideMinutes', 0, 600)
+        && isOptionalNullableNumber(data, 'walkMinutes', 0, 180)
+        && data.observedDate is string && data.observedDate.size() <= 20
+        && data.timePeriod in ['morning', 'afternoon', 'evening']
+        && data.evidenceType in ['personally_travelled', 'observed', 'reported']
+        && data.accessibilityNotes is string && data.accessibilityNotes.size() <= 300
+        && data.additionalNotes is string && data.additionalNotes.size() <= 500
+        && isValidStatus(data.status)
+        && isOptionalString(data, 'reviewerNote', 300);
+    }
+
+    function isValidIssueReport(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'createdAt', 'category', 'corridorOrStop', 'details', 'status'])
+        && data.keys().hasOnly(['id', 'ownerId', 'createdAt', 'category', 'corridorOrStop', 'details', 'status', 'journeyId'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.category in ['wrong_price', 'moved_stop', 'unavailable_service', 'confusing_directions', 'missing_route']
+        && data.corridorOrStop is string && data.corridorOrStop.size() >= 1 && data.corridorOrStop.size() <= 120
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 600
+        && isValidStatus(data.status)
+        && isOptionalString(data, 'journeyId', 120);
+    }
+
+    function isValidTripFeedback(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'createdAt', 'corridor', 'journeySignature',
+          'dataMode', 'reachedDestination', 'stepClarity', 'fareAccuracy', 'comment'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'createdAt', 'corridor', 'journeySignature',
+          'dataMode', 'reachedDestination', 'stepClarity', 'fareAccuracy', 'actualFarePaidNgn', 'comment'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.corridor is string && data.corridor.size() >= 1 && data.corridor.size() <= 160
+        && data.journeySignature is string && data.journeySignature.size() >= 1 && data.journeySignature.size() <= 200
+        && data.dataMode in ['demo', 'verified']
+        && data.reachedDestination is bool
+        && data.stepClarity is number && data.stepClarity >= 1 && data.stepClarity <= 5
+        && data.fareAccuracy in ['lower', 'in_range', 'higher', 'not_sure']
+        && isOptionalNullableNumber(data, 'actualFarePaidNgn', 0, 100000)
+        && data.comment is string && data.comment.size() <= 400;
+    }
+
+    match /users/{userId} {
+      allow get, delete: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidUserProfile(request.resource.data);
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data)
+        && areImmutableFieldsUnchanged(['uid']);
+    }
+
+    match /savedJourneys/{docId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidSavedJourney(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['id', 'ownerId'])
+        && isValidSavedJourney(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /observations/{obsId} {
+      allow get, list: if isAuthenticated()
+        && (isAdmin() || resource.data.ownerId == request.auth.uid || resource.data.status == 'approved');
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidObservation(request.resource.data)
+        && (isAdmin() || (request.resource.data.status in ['draft', 'submitted_for_review'] && !('reviewerNote' in request.resource.data)));
+      allow update: if isAuthenticated()
+        && isValidObservation(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+        && (
+          isAdmin()
+          || (
+            resource.data.ownerId == request.auth.uid
+            && request.resource.data.status in ['draft', 'submitted_for_review']
+            && areImmutableFieldsUnchanged(['reviewerNote'])
+          )
+        );
+      allow delete: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+    }
+
+    match /issues/{issueId} {
+      allow get, list: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidIssueReport(request.resource.data)
+        && (isAdmin() || request.resource.data.status in ['draft', 'submitted_for_review']);
+      allow update: if isAdmin()
+        && areImmutableFieldsUnchanged(['id', 'ownerId', 'createdAt'])
+        && isValidIssueReport(request.resource.data);
+      allow delete: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+    }
+
+    match /tripFeedback/{feedbackId} {
+      allow get, list: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidTripFeedback(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+    }
+  }
+}
