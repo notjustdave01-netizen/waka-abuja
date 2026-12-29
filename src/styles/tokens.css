@@ -1,0 +1,75 @@
+:root {
+  /* Brand & Surface Palette */
+  --waka-forest: #123D32;
+  --waka-midnight: #082A23;
+  --waka-yellow: #F4D84B;
+  --waka-yellow-hover: #E9CB35;
+  --waka-yellow-soft: #FCF6D4;
+  --waka-canvas: #F8F7F2;
+  --waka-surface: #FFFFFF;
+  --waka-surface-subtle: #F2F4EF;
+  --waka-sage: #DDE9E0;
+  --waka-sage-strong: #C3D8C9;
+
+  /* Typography & Ink */
+  --waka-ink: #15251F;
+  --waka-ink-secondary: #43574F;
+  --waka-ink-muted: #5F736B;
+  --waka-on-dark: #F8F7F2;
+  --waka-on-dark-muted: #BED2C8;
+
+  /* Semantic Status */
+  --waka-border: #D5E0D8;
+  --waka-border-strong: #B0C3B7;
+  --waka-info-bg: #E7F0EC;
+  --waka-info-ink: #123D32;
+  --waka-warn-bg: #FDF4D7;
+  --waka-warn-border: #E5C85E;
+  --waka-warn-ink: #5A4500;
+  --waka-danger-bg: #FCECEB;
+  --waka-danger-ink: #8E231D;
+  --waka-success-bg: #E3F3EA;
+  --waka-success-ink: #0F5132;
+
+  /* Transport Mode Accents (always paired with text + icon, never colour alone) */
+  --mode-bus: #123D32;
+  --mode-shuttle: #1E5D8C;
+  --mode-keke: #9A5B13;
+  --mode-walk: #52675E;
+  --mode-hail: #3D3558;
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* 4 / 8px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radii (restrained, never excessively pill-bloated) */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(8, 42, 35, 0.05);
+  --shadow-sm: 0 2px 8px rgba(8, 42, 35, 0.06);
+  --shadow-md: 0 8px 24px rgba(8, 42, 35, 0.10);
+
+  /* Layout */
+  --touch-min: 44px;
+  --bottom-nav-height: 68px;
+  --sidebar-width: 224px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-normal: 220ms;
+}

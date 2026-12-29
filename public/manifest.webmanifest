@@ -1,0 +1,18 @@
+{
+  "name": "Waka — Abuja Journey Planner",
+  "short_name": "Waka",
+  "description": "Your city. Your route. Your move. Mobile-first public transport journey planner for Abuja, Nigeria.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F7F2",
+  "theme_color": "#123D32",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/waka-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
