@@ -1661,3 +1661,213 @@ html[data-theme='dark'] .od-marker--dest {
 html[data-theme='dark'] .callout-box strong {
   color: var(--waka-ink);
 }
+
+/* ==========================================================================
+   Wave A: Purposeful Transit Motion & Tactile Micro-Interactions
+   ========================================================================== */
+
+@keyframes waka-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes waka-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes waka-step-next {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes waka-step-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes waka-route-draw {
+  from {
+    stroke-dashoffset: 1200;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes waka-halo-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: scale(1.24);
+    opacity: 0.16;
+  }
+}
+
+@keyframes waka-arrive-pop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.page-container {
+  animation: waka-page-enter 260ms var(--ease-spring) both;
+}
+
+/* Staggered journey result cards */
+.journey-list > .journey-card {
+  animation: waka-card-rise 320ms var(--ease-spring) both;
+}
+.journey-list > .journey-card:nth-child(2) { animation-delay: 45ms; }
+.journey-list > .journey-card:nth-child(3) { animation-delay: 90ms; }
+.journey-list > .journey-card:nth-child(4) { animation-delay: 135ms; }
+
+/* Swap icon spin */
+.swap-icon-spin {
+  display: inline-flex;
+  transition: transform 320ms var(--ease-spring);
+}
+.swap-icon-spin--rotated {
+  transform: rotate(180deg);
+}
+
+/* Map animated route draw & origin/dest halo pulse */
+.map-route-animated {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 0;
+  animation: waka-route-draw 620ms var(--ease-spring) both;
+}
+
+.map-node-halo-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: waka-halo-pulse 2.4s ease-in-out infinite;
+}
+
+/* Guided trip directional step transitions & smooth progress */
+.guided-step-next {
+  animation: waka-step-next 280ms var(--ease-spring) both;
+}
+.guided-step-prev {
+  animation: waka-step-prev 280ms var(--ease-spring) both;
+}
+.guided-arrive-pop {
+  animation: waka-arrive-pop 420ms var(--ease-spring) both;
+}
+.progress-fill {
+  transition: width 380ms var(--ease-spring);
+}
+
+/* Fare Check pin spring glide */
+.fare-gauge-pin {
+  transition: left 420ms var(--ease-spring), background-color 220ms ease;
+}
+.fare-verdict {
+  animation: waka-card-rise 260ms var(--ease-spring) both;
+}
+
+/* Tactile bottom nav icon press */
+.bottom-nav-link svg {
+  transition: transform 200ms var(--ease-spring);
+}
+.bottom-nav-link:active svg {
+  transform: scale(0.86);
+}
+.bottom-nav-link.active svg {
+  transform: translateY(-1px) scale(1.06);
+}
+
+/* 1-tap Home/Work quick commute bar */
+.commute-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: var(--space-2);
+}
+.commute-shortcut-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--waka-border);
+  background: var(--waka-surface);
+  color: var(--waka-ink);
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.commute-shortcut-btn:hover {
+  border-color: var(--waka-accent);
+  box-shadow: var(--shadow-xs);
+  transform: translateY(-1px);
+}
+.commute-shortcut-btn:active {
+  transform: scale(0.985);
+}
+
+/* Safety Check-In box */
+.safety-panel {
+  border: 1px solid var(--waka-border-strong);
+  border-left: 4px solid var(--waka-yellow);
+  background: var(--waka-surface);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-container,
+  .journey-list > .journey-card,
+  .map-route-animated,
+  .map-node-halo-pulse,
+  .guided-step-next,
+  .guided-step-prev,
+  .guided-arrive-pop,
+  .fare-verdict {
+    animation: none !important;
+  }
+  .swap-icon-spin,
+  .progress-fill,
+  .fare-gauge-pin,
+  .bottom-nav-link svg,
+  .commute-shortcut-btn {
+    transition: none !important;
+  }
+}

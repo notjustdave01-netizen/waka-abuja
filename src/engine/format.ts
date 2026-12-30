@@ -87,3 +87,27 @@ export function formatShortDate(iso: string): string {
     year: 'numeric',
   });
 }
+
+/**
+ * Practical Abuja cash-change helper: suggests smaller Naira notes to hold ready
+ * so commuters aren't stuck arguing with drivers/conductors over ₦1,000 change.
+ */
+export function suggestChangeBreakdown(minNgn: number, maxNgn: number): string {
+  const target = Math.max(minNgn, maxNgn);
+  if (target <= 0) return '';
+  if (target <= 200) {
+    return 'Hold ₦100 or ₦200 notes ready — avoid handing over ₦1,000 for a short ride.';
+  }
+  if (target <= 500) {
+    return 'Hold ₦500 or 2×₦200 + ₦100 ready before boarding so you don’t wait for change.';
+  }
+  if (target <= 900) {
+    return 'Hold ₦500 + ₦200 notes (or ₦100s) ready so you can pay exact fare across legs.';
+  }
+  const thousands = Math.floor(target / 1000);
+  const rem = target - thousands * 1000;
+  if (rem === 0) {
+    return `Hold ${thousands}×₦1,000 plus a few ₦100/₦200 notes if paying per leg.`;
+  }
+  return `Hold ${thousands}×₦1,000 + smaller notes (₦500 / ₦200 / ₦100) to cover up to ${formatNaira(target)} cleanly.`;
+}

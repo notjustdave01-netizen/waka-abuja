@@ -41,6 +41,22 @@ export function loadPreferences(): UserPreferences {
         parsed.theme === 'dark' || parsed.theme === 'system' || parsed.theme === 'light'
           ? parsed.theme
           : 'light',
+      homeLocationId:
+        typeof parsed.homeLocationId === 'string' && parsed.homeLocationId.trim()
+          ? parsed.homeLocationId.trim().slice(0, 60)
+          : undefined,
+      workLocationId:
+        typeof parsed.workLocationId === 'string' && parsed.workLocationId.trim()
+          ? parsed.workLocationId.trim().slice(0, 60)
+          : undefined,
+      trustedContactName:
+        typeof parsed.trustedContactName === 'string'
+          ? parsed.trustedContactName.trim().slice(0, 60)
+          : '',
+      trustedContactPhone:
+        typeof parsed.trustedContactPhone === 'string'
+          ? parsed.trustedContactPhone.replace(/[^\d+]/g, '').slice(0, 20)
+          : '',
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };

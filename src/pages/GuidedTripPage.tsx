@@ -1,13 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ModeIcon } from '../components/Icons';
 import { buildGuidedSteps } from '../engine/guidedSteps';
-import { formatNairaRange, modeLabel } from '../engine/format';
+import {
+  formatNairaRange,
+  formatTimeRange,
+  modeLabel,
+  suggestChangeBreakdown,
+} from '../engine/format';
 import { useWaka } from '../storage/WakaContext';
 
 export const GuidedTripPage: React.FC = () => {
   const navigate = useNavigate();
   const {
+    preferences,
     activeGuidedTrip,
     updateGuidedTripStep,
     exitGuidedTrip,
@@ -23,6 +29,20 @@ export const GuidedTripPage: React.FC = () => {
   const [issueText, setIssueText] = useState('');
   const [issueSaved, setIssueSaved] = useState(false);
   const [showCallCard, setShowCallCard] = useState(false);
+  const [stepDir, setStepDir] = useState<'next' | 'prev'>('next');
+
+  // Offline Voice Reader (Web Speech API)
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const speechSupported =
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof SpeechSynthesisUtterance !== 'undefined';
+
+  // Personal Safety Check-In ("I've Boarded" WhatsApp share)
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [plateNumber, setPlateNumber] = useState('');
+  const [vehicleColor, setVehicleColor] = useState('');
+  const [safetyNotice, setSafetyNotice] = useState<string | null>(null);
 
   // Post-trip pilot feedback state
   const [clarity, setClarity] = useState<1 | 2 | 3 | 4 | 5>(5);
@@ -30,6 +50,21 @@ export const GuidedTripPage: React.FC = () => {
   const [actualPaid, setActualPaid] = useState('');
   const [feedbackNote, setFeedbackNote] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const stopSpeech = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  };
 
   const steps = useMemo(
     () => (activeGuidedTrip ? buildGuidedSteps(activeGuidedTrip.journey) : []),
@@ -65,6 +100,8 @@ export const GuidedTripPage: React.FC = () => {
   const currentLeg = journey.legs[currentStep.legIndex];
 
   const handleConfirmStep = async () => {
+    stopSpeech();
+    setStepDir('next');
     const nextIdx = Math.min(steps.length - 1, clampedIndex + 1);
     const finishingNow = clampedIndex === steps.length - 1;
     await updateGuidedTripStep(nextIdx, clampedIndex);
@@ -80,13 +117,77 @@ export const GuidedTripPage: React.FC = () => {
   };
 
   const handlePrev = async () => {
+    stopSpeech();
+    setStepDir('prev');
     setShowCallCard(false);
     await updateGuidedTripStep(Math.max(0, clampedIndex - 1));
   };
 
   const handleNext = async () => {
+    stopSpeech();
+    setStepDir('next');
     setShowCallCard(false);
     await updateGuidedTripStep(Math.min(steps.length - 1, clampedIndex + 1));
+  };
+
+  const handleSpeakStep = () => {
+    if (!speechSupported) return;
+    if (isSpeaking) {
+      stopSpeech();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(
+      `Step ${clampedIndex + 1}. ${currentStep.title}. ${currentStep.instruction}`
+    );
+    utterance.rate = 0.96;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const sendSafetyCheckIn = async (kind: 'boarded' | 'arrived') => {
+    const contactPhone = (preferences.trustedContactPhone ?? '').replace(/[^\d]/g, '');
+    const vehicleDetail = [
+      currentLeg ? modeLabel(currentLeg.mode) : 'public transport',
+      vehicleColor.trim(),
+      plateNumber.trim() ? `Plate: ${plateNumber.trim().toUpperCase()}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    const text =
+      kind === 'boarded'
+        ? `Waka Safety Check-In: I just boarded ${vehicleDetail} at ${currentLeg?.boardingLandmark ?? journey.origin.name}, heading from ${journey.origin.name} to ${journey.destination.name}. Expected trip time: ${formatTimeRange(journey.totalTimeMin, journey.totalTimeMax)}.`
+        : `Waka Safety Check-In: I have arrived safely at ${journey.destination.name}!`;
+
+    if (contactPhone.length >= 10) {
+      const waUrl = `https://wa.me/${contactPhone}?text=${encodeURIComponent(text)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      setSafetyNotice(
+        `Opened WhatsApp check-in for ${preferences.trustedContactName || contactPhone}.`
+      );
+      return;
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title: 'Waka Safety Check-In', text });
+        setSafetyNotice('Safety check-in shared.');
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setSafetyNotice(
+          'Safety check-in copied! Paste in WhatsApp or SMS (add a trusted WhatsApp number in Profile for 1-tap send).'
+        );
+        return;
+      }
+    } catch {
+      // ignore
+    }
+    setSafetyNotice(text);
   };
 
   const handleSaveOffline = async () => {
@@ -181,12 +282,21 @@ export const GuidedTripPage: React.FC = () => {
         </div>
 
         {isComplete ? (
-          <div className="stack-3">
+          <div className="stack-3 guided-arrive-pop">
             <h2>You’ve arrived at {journey.destination.name}!</h2>
             <p style={{ color: 'var(--waka-on-dark-muted)' }}>
-              Manual journey completed. Share a quick 10-second pilot rating below (saved locally on
-              this device) so we can measure clarity and fare accuracy.
+              Manual journey completed. Let your trusted contact know you arrived safely, or share a
+              quick 10-second pilot rating below.
             </p>
+            <div className="row-wrap">
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => void sendSafetyCheckIn('arrived')}
+              >
+                Send &ldquo;I&apos;ve arrived safely&rdquo;
+              </button>
+            </div>
 
             {feedbackSubmitted ? (
               <div className="callout-box" style={{ background: 'rgba(255,255,255,0.1)', color: 'var(--waka-on-dark)' }} role="status">
@@ -294,7 +404,10 @@ export const GuidedTripPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="stack-3">
+          <div
+            key={clampedIndex}
+            className={`stack-3 ${stepDir === 'prev' ? 'guided-step-prev' : 'guided-step-next'}`}
+          >
             <h2 style={{ fontSize: '1.45rem' }}>{currentStep.title}</h2>
             <p style={{ fontSize: '1.02rem', lineHeight: 1.55 }}>{currentStep.instruction}</p>
             {currentStep.subDetail && (
@@ -302,9 +415,15 @@ export const GuidedTripPage: React.FC = () => {
                 {currentStep.subDetail}
               </p>
             )}
+            {currentStep.phase === 'call_and_fare' && currentLeg && (
+              <p style={{ fontSize: '0.84rem', color: 'var(--waka-yellow)' }}>
+                <strong>Cash tip:</strong>{' '}
+                {suggestChangeBreakdown(currentLeg.fareMinNgn, currentLeg.fareMaxNgn)}
+              </p>
+            )}
 
-            {currentStep.phase === 'call_and_fare' && currentLeg?.destinationCall && (
-              <div>
+            <div className="row-wrap">
+              {currentStep.phase === 'call_and_fare' && currentLeg?.destinationCall && (
                 <button
                   type="button"
                   className="btn btn--secondary btn--sm"
@@ -312,17 +431,27 @@ export const GuidedTripPage: React.FC = () => {
                 >
                   {showCallCard ? 'Hide callout card' : 'Show big destination call card'}
                 </button>
-                {showCallCard && (
-                  <div className="callout-flashcard" role="region" aria-label="Destination call flashcard">
-                    <span className="callout-flashcard-label">CALL OUT TO DRIVER / CONDUCTOR</span>
-                    <strong className="callout-flashcard-phrase">
-                      &ldquo;{currentLeg.destinationCall}&rdquo;
-                    </strong>
-                    <span className="callout-flashcard-fare tabular">
-                      Expected: {formatNairaRange(currentLeg.fareMinNgn, currentLeg.fareMaxNgn)}
-                    </span>
-                  </div>
-                )}
+              )}
+              {speechSupported && (
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={handleSpeakStep}
+                >
+                  {isSpeaking ? 'Stop reading' : 'Read step aloud'}
+                </button>
+              )}
+            </div>
+
+            {showCallCard && currentLeg?.destinationCall && (
+              <div className="callout-flashcard" role="region" aria-label="Destination call flashcard">
+                <span className="callout-flashcard-label">CALL OUT TO DRIVER / CONDUCTOR</span>
+                <strong className="callout-flashcard-phrase">
+                  &ldquo;{currentLeg.destinationCall}&rdquo;
+                </strong>
+                <span className="callout-flashcard-fare tabular">
+                  Expected: {formatNairaRange(currentLeg.fareMinNgn, currentLeg.fareMaxNgn)}
+                </span>
               </div>
             )}
 
@@ -367,8 +496,15 @@ export const GuidedTripPage: React.FC = () => {
         </div>
       )}
 
-      {/* Offline Save & Issue Report Controls */}
+      {/* Offline Save, Safety Check-In & Issue Report Controls */}
       <div className="row-wrap">
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => setSafetyOpen((p) => !p)}
+        >
+          {safetyOpen ? 'Hide Safety Check-In' : 'Safety Check-In ("I\'ve boarded")'}
+        </button>
         <button type="button" className="btn btn--outline" onClick={handleSaveOffline}>
           {savedRecord ? '★ Saved for offline use' : '☆ Save journey offline'}
         </button>
@@ -383,6 +519,68 @@ export const GuidedTripPage: React.FC = () => {
           Report incorrect info
         </button>
       </div>
+
+      {safetyOpen && (
+        <section className="safety-panel stack-3" aria-label="Personal safety check-in">
+          <div>
+            <h3 style={{ fontSize: '1rem' }}>Send &ldquo;I&apos;ve Boarded&rdquo; Safety Check-In</h3>
+            <p className="helper-text" style={{ marginTop: 2 }}>
+              Share your corridor, boarding landmark, and optional plate number / vehicle color with{' '}
+              <strong>{preferences.trustedContactName || 'a trusted contact'}</strong> via WhatsApp
+              or SMS.
+            </p>
+          </div>
+          <div className="grid-2">
+            <div className="field-group">
+              <label htmlFor="safety-plate" className="field-label">
+                PLATE NUMBER (OPTIONAL)
+              </label>
+              <input
+                id="safety-plate"
+                className="input"
+                maxLength={20}
+                placeholder="e.g. ABC-123-XY"
+                value={plateNumber}
+                onChange={(e) => setPlateNumber(e.target.value)}
+              />
+            </div>
+            <div className="field-group">
+              <label htmlFor="safety-color" className="field-label">
+                VEHICLE COLOR / DESCRIPTION (OPTIONAL)
+              </label>
+              <input
+                id="safety-color"
+                className="input"
+                maxLength={40}
+                placeholder="e.g. Green painted shuttle"
+                value={vehicleColor}
+                onChange={(e) => setVehicleColor(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="row-wrap">
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => void sendSafetyCheckIn('boarded')}
+            >
+              Send &ldquo;I&apos;ve boarded&rdquo; check-in
+            </button>
+            <button
+              type="button"
+              className="btn btn--outline btn--sm"
+              onClick={() => void sendSafetyCheckIn('arrived')}
+            >
+              Send &ldquo;I&apos;ve arrived safely&rdquo;
+            </button>
+          </div>
+          {safetyNotice && (
+            <p className="helper-text" role="status">
+              {safetyNotice}
+            </p>
+          )}
+        </section>
+      )}
 
       {savedNotice && (
         <p className="helper-text" role="status">

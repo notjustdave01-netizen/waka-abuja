@@ -83,4 +83,23 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     await expect(page.getByText(/you are offline/i)).toBeVisible();
     await context.setOffline(false);
   });
+
+  test('supports 1-tap Home/Work shortcuts, Carry Change tip, and Guided Safety Check-In', async ({
+    page,
+  }) => {
+    // Configure Work area in Profile
+    await page.goto('/profile');
+    await page.getByLabel(/work \/ school area/i).selectOption('wuse-market');
+
+    // Return to Plan and tap 1-tap Get Me To Work shortcut
+    await page.goto('/');
+    await page.getByRole('button', { name: /get me to work/i }).click();
+    await page.getByRole('button', { name: /view instructions/i }).first().click();
+    await expect(page.getByText(/carry change tip/i)).toBeVisible();
+
+    // Start journey and open Safety Check-In drawer
+    await page.getByRole('button', { name: /start journey/i }).click();
+    await page.getByRole('button', { name: /safety check-in/i }).click();
+    await expect(page.getByLabel(/plate number/i)).toBeVisible();
+  });
 });

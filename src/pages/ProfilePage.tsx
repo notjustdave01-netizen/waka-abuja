@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ModeIcon } from '../components/Icons';
 import { resetOnboarding } from '../components/Onboarding';
+import { ABUJA_LOCATIONS } from '../data/locations';
 import { modeLabel } from '../engine/format';
 import { getStandaloneSignInUrl } from '../firebase/firebase';
 import {
@@ -385,10 +386,10 @@ export const ProfilePage: React.FC = () => {
 
       {/* Optional Guest Name & Preferences */}
       <form className="card stack-4" onSubmit={handleSaveName}>
-        <h2 style={{ fontSize: '1.1rem' }}>Local guest preferences</h2>
+        <h2 style={{ fontSize: '1.1rem' }}>Commute shortcuts &amp; preferences</h2>
         <div className="field-group">
           <label htmlFor="guest-name" className="field-label">
-            OPTIONAL DISPLAY NAME (DEVICE ONLY)
+            OPTIONAL DISPLAY NAME
           </label>
           <input
             id="guest-name"
@@ -398,6 +399,84 @@ export const ProfilePage: React.FC = () => {
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
           />
+        </div>
+
+        <div className="grid-2">
+          <div className="field-group">
+            <label htmlFor="pref-home-loc" className="field-label">
+              HOME AREA (1-TAP &ldquo;GET ME HOME&rdquo;)
+            </label>
+            <select
+              id="pref-home-loc"
+              className="select"
+              value={preferences.homeLocationId ?? ''}
+              onChange={(e) =>
+                updatePreferences({ homeLocationId: e.target.value || undefined })
+              }
+            >
+              <option value="">Not set</option>
+              {ABUJA_LOCATIONS.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name} ({loc.district})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field-group">
+            <label htmlFor="pref-work-loc" className="field-label">
+              WORK / SCHOOL AREA (1-TAP &ldquo;GET ME TO WORK&rdquo;)
+            </label>
+            <select
+              id="pref-work-loc"
+              className="select"
+              value={preferences.workLocationId ?? ''}
+              onChange={(e) =>
+                updatePreferences({ workLocationId: e.target.value || undefined })
+              }
+            >
+              <option value="">Not set</option>
+              {ABUJA_LOCATIONS.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name} ({loc.district})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid-2">
+          <div className="field-group">
+            <label htmlFor="pref-safety-name" className="field-label">
+              TRUSTED SAFETY CONTACT (DEVICE ONLY)
+            </label>
+            <input
+              id="pref-safety-name"
+              className="input"
+              maxLength={60}
+              placeholder="e.g. Tunde or Sister Ada"
+              value={preferences.trustedContactName ?? ''}
+              onChange={(e) => updatePreferences({ trustedContactName: e.target.value })}
+            />
+          </div>
+          <div className="field-group">
+            <label htmlFor="pref-safety-phone" className="field-label">
+              WHATSAPP NUMBER (FOR &ldquo;I&apos;VE BOARDED&rdquo; CHECK-IN)
+            </label>
+            <input
+              id="pref-safety-phone"
+              className="input"
+              type="tel"
+              inputMode="tel"
+              maxLength={20}
+              placeholder="e.g. 2348012345678"
+              value={preferences.trustedContactPhone ?? ''}
+              onChange={(e) =>
+                updatePreferences({
+                  trustedContactPhone: e.target.value.replace(/[^\d+]/g, ''),
+                })
+              }
+            />
+          </div>
         </div>
 
         <div className="field-group">

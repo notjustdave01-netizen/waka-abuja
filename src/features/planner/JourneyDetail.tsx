@@ -8,6 +8,7 @@ import {
   formatShortDate,
   formatTimeRange,
   modeLabel,
+  suggestChangeBreakdown,
 } from '../../engine/format';
 import { useWaka } from '../../storage/WakaContext';
 import type { IssueReportCategory, JourneyOption } from '../../types/transport';
@@ -405,6 +406,11 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
                 )}
               </div>
             ))}
+        </div>
+
+        <div className="callout-box">
+          <strong>Carry change tip:</strong>{' '}
+          {suggestChangeBreakdown(journey.totalFareMinNgn, journey.totalFareMaxNgn)}
         </div>
 
         <p className="helper-text">

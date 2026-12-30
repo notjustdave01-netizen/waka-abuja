@@ -68,6 +68,7 @@ export const PlanPage: React.FC = () => {
   const [detailJourney, setDetailJourney] = useState<JourneyOption | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
+  const [swapRotated, setSwapRotated] = useState(false);
 
   // Sync URL query params when coming from Saved ("Plan again" / "Reverse")
   useEffect(() => {
@@ -136,6 +137,7 @@ export const PlanPage: React.FC = () => {
   const handleSwap = () => {
     const nextFrom = destinationId;
     const nextTo = originId;
+    setSwapRotated((r) => !r);
     setOriginId(nextFrom);
     setDestinationId(nextTo);
     setDetailJourney(null);
@@ -203,6 +205,49 @@ export const PlanPage: React.FC = () => {
             <JourneyDetail journey={detailJourney} onBack={() => setDetailJourney(null)} />
           ) : (
             <>
+              {(preferences.homeLocationId || preferences.workLocationId) && (
+                <div className="commute-shortcuts" aria-label="Quick Home and Work commute shortcuts">
+                  {preferences.workLocationId && LOCATION_BY_ID.get(preferences.workLocationId) && (
+                    <button
+                      type="button"
+                      className="commute-shortcut-btn"
+                      onClick={() => {
+                        const target = preferences.workLocationId!;
+                        const from =
+                          originId === target
+                            ? preferences.homeLocationId && preferences.homeLocationId !== target
+                              ? preferences.homeLocationId
+                              : 'lugbe'
+                            : originId;
+                        runSearch(from, target, period);
+                      }}
+                    >
+                      <span className="field-label">GET ME TO WORK</span>
+                      <strong>{LOCATION_BY_ID.get(preferences.workLocationId)!.name} →</strong>
+                    </button>
+                  )}
+                  {preferences.homeLocationId && LOCATION_BY_ID.get(preferences.homeLocationId) && (
+                    <button
+                      type="button"
+                      className="commute-shortcut-btn"
+                      onClick={() => {
+                        const target = preferences.homeLocationId!;
+                        const from =
+                          originId === target
+                            ? preferences.workLocationId && preferences.workLocationId !== target
+                              ? preferences.workLocationId
+                              : 'garki-area-1'
+                            : originId;
+                        runSearch(from, target, period);
+                      }}
+                    >
+                      <span className="field-label">GET ME HOME</span>
+                      <strong>{LOCATION_BY_ID.get(preferences.homeLocationId)!.name} →</strong>
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* Journey Search Card */}
               <form
                 className="card planner-form-card"
@@ -245,7 +290,10 @@ export const PlanPage: React.FC = () => {
                     onClick={handleSwap}
                     aria-label="Swap origin and destination"
                   >
-                    <SwapIcon size={16} /> Swap
+                    <span className={`swap-icon-spin${swapRotated ? ' swap-icon-spin--rotated' : ''}`}>
+                      <SwapIcon size={16} />
+                    </span>{' '}
+                    Swap
                   </button>
                   <button
                     type="button"

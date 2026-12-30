@@ -370,4 +370,8 @@ export interface UserPreferences {
   favoriteLocationIds: string[];
   reducedMotionOverride: boolean;
   theme?: 'light' | 'dark' | 'system';
+  homeLocationId?: string;
+  workLocationId?: string;
+  trustedContactName?: string;
+  trustedContactPhone?: string;
 }

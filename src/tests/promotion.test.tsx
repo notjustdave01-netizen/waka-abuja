@@ -135,3 +135,12 @@ describe('Storage failure resilience', () => {
     });
   });
 });
+
+describe('Carry Change Naira breakdown helper', () => {
+  it('suggests practical smaller notes for Abuja fare ranges', async () => {
+    const { suggestChangeBreakdown } = await import('../engine/format');
+    expect(suggestChangeBreakdown(150, 200)).toMatch(/₦100|₦200/);
+    expect(suggestChangeBreakdown(400, 500)).toMatch(/₦500/);
+    expect(suggestChangeBreakdown(1000, 1200)).toMatch(/1×₦1,000/);
+  });
+});

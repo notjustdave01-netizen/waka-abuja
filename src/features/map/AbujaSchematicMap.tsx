@@ -181,7 +181,8 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
           {/* Overlay crisp foreground stroke for highlighted journey legs */}
           {selectedJourney?.legs.map((leg) => (
             <line
-              key={`hl-${leg.id}`}
+              key={`hl-${selectedJourney.id}-${leg.id}`}
+              className={leg.type === 'transfer_walk' ? undefined : 'map-route-animated'}
               x1={leg.fromStop.schematic.x}
               y1={leg.fromStop.schematic.y}
               x2={leg.toStop.schematic.x}
@@ -231,6 +232,7 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
                 {(isSelected || isOrigin || isDest) && (
                   <circle
                     r="15"
+                    className={isOrigin || isDest ? 'map-node-halo-pulse' : undefined}
                     fill={isOrigin || isDest ? 'rgba(244, 216, 75, 0.35)' : 'var(--waka-accent-soft)'}
                     stroke={isOrigin || isDest ? 'var(--waka-yellow)' : 'var(--map-node-stroke)'}
                     strokeWidth="2"
