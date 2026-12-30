@@ -67,7 +67,10 @@ describe('Waka 3.0 App integration flows', () => {
     renderApp(['/community']);
 
     // Submit empty -> validation error
-    await user.click(screen.getByRole('button', { name: /save observation draft locally/i }));
+    const submitBtn = await screen.findByRole('button', {
+      name: /save observation draft locally/i,
+    });
+    await user.click(submitBtn);
     expect(await screen.findByRole('alert')).toHaveTextContent(/enter both origin and destination/i);
 
     await user.type(screen.getByLabelText(/origin \*/i), 'Utako');

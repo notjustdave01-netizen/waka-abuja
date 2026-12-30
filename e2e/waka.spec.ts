@@ -23,6 +23,8 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     // Click Find my way
     await page.getByRole('button', { name: /find my way/i }).click();
     await expect(page.getByText(/car-hailing comparison/i)).toBeVisible();
+    await page.getByRole('button', { name: /4 riders/i }).click();
+    await expect(page.getByText(/split 4 ways:/i)).toBeVisible();
 
     // Open instructions for first result
     await page.getByRole('button', { name: /view instructions/i }).first().click();
@@ -43,11 +45,18 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     await expect(page.getByText(/step 2 of/i)).toBeVisible();
   });
 
-  test('navigates across Explore (Map, Fare Check, Phrasebook, Guide), Saved, Community, and Profile cleanly', async ({
+  test('navigates across Explore (Map, Hubs, Fare Check, Phrasebook, Guide), Saved, Community, and Profile cleanly', async ({
     page,
   }) => {
     await page.goto('/explore');
     await expect(page.getByRole('heading', { name: /explore abuja/i })).toBeVisible();
+
+    // Map mode filter pill
+    await page.getByRole('button', { name: /^bus$/i }).click();
+
+    // Hubs & Departures directory
+    await page.getByRole('tab', { name: /hubs & departures/i }).click();
+    await expect(page.getByRole('heading', { name: /abuja hubs & departures board/i })).toBeVisible();
 
     // Fare Check ("Is this fare fair?")
     await page.getByRole('tab', { name: /fare check/i }).click();

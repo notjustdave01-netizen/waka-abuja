@@ -70,6 +70,7 @@ export const PlanPage: React.FC = () => {
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
   const [swapRotated, setSwapRotated] = useState(false);
+  const [riders, setRiders] = useState<1 | 2 | 3 | 4>(1);
 
   // Sync URL query params when coming from Saved ("Plan again" / "Reverse")
   useEffect(() => {
@@ -713,67 +714,101 @@ export const PlanPage: React.FC = () => {
                   )}
 
                   {/* Separate Car-Hailing Comparison Card (Lugbe -> Garki Area 1) */}
-                  {queryResult.carHailing && (
-                    <aside
-                      className="card card--subtle stack-2"
-                      aria-label="Car-hailing comparison"
-                    >
-                      <div className="row-between">
-                        <span className="mode-pill mode-pill--car_hailing">
-                          <ModeIcon mode="car_hailing" size={15} /> Car-hailing comparison
-                        </span>
-                        <span className="badge badge--muted">Per vehicle (not per person)</span>
-                      </div>
-                      <div className="journey-figures">
-                        <div className="fare-figure tabular" style={{ fontSize: '1.25rem' }}>
-                          {formatNairaRange(
-                            peakNow
-                              ? queryResult.carHailing.peakMinNgn
-                              : queryResult.carHailing.minNgn,
-                            peakNow
-                              ? queryResult.carHailing.peakMaxNgn
-                              : queryResult.carHailing.maxNgn
-                          )}
+                  {queryResult.carHailing && (() => {
+                    const hailMin = peakNow
+                      ? queryResult.carHailing.peakMinNgn
+                      : queryResult.carHailing.minNgn;
+                    const hailMax = peakNow
+                      ? queryResult.carHailing.peakMaxNgn
+                      : queryResult.carHailing.maxNgn;
+                    const splitMin = Math.round(hailMin / riders);
+                    const splitMax = Math.round(hailMax / riders);
+                    const cheapestTransit = queryResult.journeys[0] ?? null;
+
+                    return (
+                      <aside
+                        className="card card--subtle stack-3"
+                        aria-label="Car-hailing comparison"
+                      >
+                        <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                          <span className="mode-pill mode-pill--car_hailing">
+                            <ModeIcon mode="car_hailing" size={15} /> Car-hailing comparison
+                          </span>
+                          <span className="badge badge--muted">Per vehicle (not per person)</span>
                         </div>
-                        <div className="time-figure tabular">
-                          {formatTimeRange(
-                            queryResult.carHailing.etaMin,
-                            queryResult.carHailing.etaMax
-                          )}
+                        <div className="journey-figures">
+                          <div>
+                            <div className="fare-figure tabular" style={{ fontSize: '1.25rem' }}>
+                              {formatNairaRange(hailMin, hailMax)}
+                            </div>
+                            {riders > 1 && (
+                              <div className="helper-text tabular" style={{ marginTop: 2 }}>
+                                Split {riders} ways: <strong>{formatNairaRange(splitMin, splitMax)}</strong> / person
+                                {cheapestTransit
+                                  ? ` (vs ${formatNairaRange(
+                                      cheapestTransit.totalFareMinNgn * riders,
+                                      cheapestTransit.totalFareMaxNgn * riders
+                                    )} total for ${riders} on ${modeLabel(cheapestTransit.modes[0] ?? 'bus')})`
+                                  : ''}
+                              </div>
+                            )}
+                          </div>
+                          <div className="time-figure tabular">
+                            {formatTimeRange(
+                              queryResult.carHailing.etaMin,
+                              queryResult.carHailing.etaMax
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      <p className="helper-text">{queryResult.carHailing.note}</p>
-                      <p className="helper-text">
-                        <strong>Note:</strong> {queryResult.carHailing.providerDisclaimer}
-                      </p>
-                      <div className="row-wrap" style={{ marginTop: 4 }}>
-                        <a
-                          href="https://bolt.eu/en-ng/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn--outline btn--sm"
-                        >
-                          Check live quote on Bolt ↗
-                        </a>
-                        <a
-                          href="https://m.uber.com/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn--outline btn--sm"
-                        >
-                          Uber ↗
-                        </a>
-                        <a
-                          href="https://indrive.com/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn btn--outline btn--sm"
-                        >
-                          inDrive ↗
-                        </a>
-                      </div>
-                    </aside>
-                  )}
+
+                        <div className="row-wrap" style={{ alignItems: 'center', gap: 6 }}>
+                          <span className="field-label">TRAVELLING WITH FRIENDS? SPLIT FARE:</span>
+                          {([1, 2, 3, 4] as const).map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              className={`chip${riders === n ? ' chip--active' : ''}`}
+                              aria-pressed={riders === n}
+                              onClick={() => setRiders(n)}
+                            >
+                              {n === 1 ? '1 rider' : `${n} riders`}
+                            </button>
+                          ))}
+                        </div>
+
+                        <p className="helper-text">{queryResult.carHailing.note}</p>
+                        <p className="helper-text">
+                          <strong>Note:</strong> {queryResult.carHailing.providerDisclaimer}
+                        </p>
+                        <div className="row-wrap" style={{ marginTop: 4 }}>
+                          <a
+                            href="https://bolt.eu/en-ng/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn--outline btn--sm"
+                          >
+                            Check live quote on Bolt ↗
+                          </a>
+                          <a
+                            href="https://m.uber.com/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn--outline btn--sm"
+                          >
+                            Uber ↗
+                          </a>
+                          <a
+                            href="https://indrive.com/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn--outline btn--sm"
+                          >
+                            inDrive ↗
+                          </a>
+                        </div>
+                      </aside>
+                    );
+                  })()}
                 </section>
               )}
             </>

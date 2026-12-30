@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { STREET_SMART_GUIDE, type GuideCard } from '../data/streetGuide';
+import { AbujaHubsDirectory } from '../features/explore/AbujaHubsDirectory';
 import { CalloutPhrasebook } from '../features/explore/CalloutPhrasebook';
 import { FareCheckTool } from '../features/explore/FareCheckTool';
 import { AbujaSchematicMap } from '../features/map/AbujaSchematicMap';
@@ -62,13 +63,16 @@ export const ExplorePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('tab');
-  const [tab, setTab] = useState<'map' | 'farecheck' | 'calls' | 'guide'>(() =>
-    initialTab === 'farecheck' || initialTab === 'calls' || initialTab === 'guide'
+  const [tab, setTab] = useState<'map' | 'hubs' | 'farecheck' | 'calls' | 'guide'>(() =>
+    initialTab === 'hubs' ||
+    initialTab === 'farecheck' ||
+    initialTab === 'calls' ||
+    initialTab === 'guide'
       ? initialTab
       : 'map'
   );
 
-  const selectTab = (next: 'map' | 'farecheck' | 'calls' | 'guide') => {
+  const selectTab = (next: 'map' | 'hubs' | 'farecheck' | 'calls' | 'guide') => {
     setTab(next);
     setSearchParams(next === 'map' ? {} : { tab: next }, { replace: true });
   };
@@ -78,8 +82,8 @@ export const ExplorePage: React.FC = () => {
       <header>
         <h1 style={{ fontSize: '1.6rem' }}>Explore Abuja</h1>
         <p className="helper-text" style={{ marginTop: 4 }}>
-          Inspect the mapped transit network, check if a driver’s fare is fair, browse street calls,
-          or read the Abuja street-smart guide.
+          Inspect the mapped transit network, browse hub departures, check if a driver’s fare is
+          fair, search street calls, or read the Abuja street-smart guide.
         </p>
       </header>
 
@@ -92,6 +96,15 @@ export const ExplorePage: React.FC = () => {
           onClick={() => selectTab('map')}
         >
           Network map
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'hubs'}
+          className={`tab-btn${tab === 'hubs' ? ' active' : ''}`}
+          onClick={() => selectTab('hubs')}
+        >
+          Hubs &amp; Departures
         </button>
         <button
           type="button"
@@ -139,6 +152,8 @@ export const ExplorePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {tab === 'hubs' && <AbujaHubsDirectory />}
 
       {tab === 'farecheck' && <FareCheckTool />}
 

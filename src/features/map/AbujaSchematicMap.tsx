@@ -30,6 +30,7 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
   const [zoom, setZoom] = useState(1);
   const [focusedOnJourney, setFocusedOnJourney] = useState(false);
   const [selectedLocId, setSelectedLocId] = useState<string | null>(null);
+  const [modeFilter, setModeFilter] = useState<'all' | 'bus' | 'shuttle' | 'keke'>('all');
 
   const dataset = useMemo(
     () => getNetworkDataset(dataMode, promotedVerifiedSegments),
@@ -117,15 +118,28 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
             mode
           </span>
         </div>
-        {selectedJourney && (
-          <button
-            type="button"
-            className="btn btn--secondary btn--sm"
-            onClick={() => setFocusedOnJourney((prev) => !prev)}
-          >
-            {focusedOnJourney ? 'Show full network' : 'Focus on route'}
-          </button>
-        )}
+        <div className="row-wrap" style={{ gap: 6 }}>
+          {(['all', 'bus', 'shuttle', 'keke'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              className={`chip${modeFilter === m ? ' chip--active' : ''}`}
+              aria-pressed={modeFilter === m}
+              onClick={() => setModeFilter(m)}
+            >
+              {m === 'all' ? 'All modes' : modeLabel(m)}
+            </button>
+          ))}
+          {selectedJourney && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => setFocusedOnJourney((prev) => !prev)}
+            >
+              {focusedOnJourney ? 'Show full network' : 'Focus on route'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="map-viewport">
@@ -154,7 +168,9 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
           </text>
 
           {/* Network segments */}
-          {dataset.segments.map((seg) => {
+          {dataset.segments
+            .filter((seg) => modeFilter === 'all' || seg.mode === modeFilter)
+            .map((seg) => {
             const from = STOP_BY_ID.get(seg.fromStopId);
             const to = STOP_BY_ID.get(seg.toStopId);
             if (!from || !to) return null;

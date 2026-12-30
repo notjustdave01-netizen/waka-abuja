@@ -90,7 +90,7 @@ service cloud.firestore {
         && data.favoriteLocationIds is list && data.favoriteLocationIds.size() <= 30
         && data.reducedMotionOverride is bool
         && data.theme in ['light', 'dark', 'system']
-        && data.updatedAt is string && data.updatedAt.size() <= 40;
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40;
     }
 
     function isValidSavedJourney(data) {
@@ -98,7 +98,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['id', 'ownerId', 'savedAt', 'label', 'originId', 'destinationId', 'journeyJson'])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
-        && data.savedAt is string && data.savedAt.size() <= 40
+        && data.savedAt is string && data.savedAt.size() >= 1 && data.savedAt.size() <= 40
         && isOptionalString(data, 'label', 120)
         && data.originId is string && data.originId.size() >= 1 && data.originId.size() <= 80
         && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 80
@@ -122,8 +122,8 @@ service cloud.firestore {
         ])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
-        && data.createdAt is string && data.createdAt.size() <= 40
-        && data.updatedAt is string && data.updatedAt.size() <= 40
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 40
         && data.originName is string && data.originName.size() >= 1 && data.originName.size() <= 100
         && data.destinationName is string && data.destinationName.size() >= 1 && data.destinationName.size() <= 100
         && isOptionalString(data, 'originLocationId', 80)
@@ -142,7 +142,7 @@ service cloud.firestore {
         && isOptionalNullableNumber(data, 'waitMinutes', 0, 300)
         && isOptionalNullableNumber(data, 'rideMinutes', 0, 600)
         && isOptionalNullableNumber(data, 'walkMinutes', 0, 180)
-        && data.observedDate is string && data.observedDate.size() <= 20
+        && data.observedDate is string && data.observedDate.size() >= 1 && data.observedDate.size() <= 20
         && data.timePeriod in ['morning', 'afternoon', 'evening']
         && data.evidenceType in ['personally_travelled', 'observed', 'reported']
         && data.accessibilityNotes is string && data.accessibilityNotes.size() <= 300
@@ -156,7 +156,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['id', 'ownerId', 'createdAt', 'category', 'corridorOrStop', 'details', 'status', 'journeyId'])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
-        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
         && data.category in ['wrong_price', 'moved_stop', 'unavailable_service', 'confusing_directions', 'missing_route']
         && data.corridorOrStop is string && data.corridorOrStop.size() >= 1 && data.corridorOrStop.size() <= 120
         && data.details is string && data.details.size() >= 1 && data.details.size() <= 600
@@ -175,7 +175,7 @@ service cloud.firestore {
         ])
         && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
-        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
         && data.corridor is string && data.corridor.size() >= 1 && data.corridor.size() <= 160
         && data.journeySignature is string && data.journeySignature.size() >= 1 && data.journeySignature.size() <= 200
         && data.dataMode in ['demo', 'verified']
@@ -260,8 +260,10 @@ service cloud.firestore {
         && data.category in ['rain_surge', 'traffic_holdup', 'long_queue', 'roadblock', 'fare_spike']
         && data.note is string && data.note.size() >= 1 && data.note.size() <= 180
         && data.reporterLabel is string && data.reporterLabel.size() >= 1 && data.reporterLabel.size() <= 40
-        && data.createdAt is string && data.createdAt.size() <= 40
-        && data.expiresAtMs is number && data.expiresAtMs > 0;
+        && data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 40
+        && data.expiresAtMs is int
+        && data.expiresAtMs > request.time.toMillis()
+        && data.expiresAtMs <= request.time.toMillis() + 7500000;
     }
 
     match /tripFeedback/{feedbackId} {
