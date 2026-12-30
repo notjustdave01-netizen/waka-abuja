@@ -36,8 +36,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isAuthenticated()
-        && request.auth.token.email == 'notjustdave01@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.get('email', '') == 'notjustdave01@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
     }
 
     function areImmutableFieldsUnchanged(fields) {
@@ -85,6 +85,7 @@ service cloud.firestore {
         && (!('photoURL' in data) || data.photoURL == '' || isValidUrl(data.photoURL))
         && data.dataMode in ['demo', 'verified']
         && data.preferredModes is list && data.preferredModes.size() >= 1 && data.preferredModes.size() <= 3
+        && data.preferredModes.hasOnly(['bus', 'shuttle', 'keke'])
         && data.maxWalkMinutes is number && data.maxWalkMinutes >= 5 && data.maxWalkMinutes <= 30
         && data.favoriteLocationIds is list && data.favoriteLocationIds.size() <= 30
         && data.reducedMotionOverride is bool
@@ -241,11 +242,42 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
     }
 
+    function isValidCorridorAlert(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'corridorKey', 'originId', 'destinationId',
+          'corridorLabel', 'category', 'note', 'reporterLabel', 'createdAt', 'expiresAtMs'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'corridorKey', 'originId', 'destinationId',
+          'corridorLabel', 'category', 'note', 'reporterLabel', 'createdAt', 'expiresAtMs'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 120
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.corridorKey is string && data.corridorKey.size() >= 3 && data.corridorKey.size() <= 160
+        && data.originId is string && data.originId.size() >= 1 && data.originId.size() <= 80
+        && data.destinationId is string && data.destinationId.size() >= 1 && data.destinationId.size() <= 80
+        && data.corridorLabel is string && data.corridorLabel.size() >= 1 && data.corridorLabel.size() <= 160
+        && data.category in ['rain_surge', 'traffic_holdup', 'long_queue', 'roadblock', 'fare_spike']
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 180
+        && data.reporterLabel is string && data.reporterLabel.size() >= 1 && data.reporterLabel.size() <= 40
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.expiresAtMs is number && data.expiresAtMs > 0;
+    }
+
     match /tripFeedback/{feedbackId} {
       allow get, list: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
         && isValidTripFeedback(request.resource.data);
+      allow update: if false;
+      allow delete: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+    }
+
+    match /corridorAlerts/{alertId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidCorridorAlert(request.resource.data);
       allow update: if false;
       allow delete: if isAuthenticated() && (isAdmin() || resource.data.ownerId == request.auth.uid);
     }

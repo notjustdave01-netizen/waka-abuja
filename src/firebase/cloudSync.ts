@@ -384,3 +384,82 @@ export async function saveCloudTripFeedback(
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
+
+/* ---------- Live Commuter Pulse (/corridorAlerts/{alertId}) ---------- */
+
+export async function postCloudCorridorAlert(
+  user: User,
+  alert: import('../types/transport').CorridorAlert
+): Promise<void> {
+  if (!db) return;
+  const path = `corridorAlerts/${alert.id}`;
+  const payload = {
+    id: alert.id.slice(0, 120),
+    ownerId: user.uid,
+    corridorKey: alert.corridorKey.slice(0, 160),
+    originId: alert.originId.slice(0, 80),
+    destinationId: alert.destinationId.slice(0, 80),
+    corridorLabel: alert.corridorLabel.slice(0, 160),
+    category: alert.category,
+    note: alert.note.slice(0, 180),
+    reporterLabel: alert.reporterLabel.slice(0, 40),
+    createdAt: alert.createdAt.slice(0, 40),
+    expiresAtMs: alert.expiresAtMs,
+  };
+  try {
+    await setDoc(doc(db, 'corridorAlerts', alert.id), payload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteCloudCorridorAlert(id: string): Promise<void> {
+  if (!db) return;
+  const path = `corridorAlerts/${id}`;
+  try {
+    await deleteDoc(doc(db, 'corridorAlerts', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export function subscribeCloudCorridorAlerts(
+  onData: (alerts: import('../types/transport').CorridorAlert[]) => void,
+  onError: (msg: string) => void
+): Unsubscribe {
+  if (!db) return () => {};
+  return onSnapshot(
+    collection(db, 'corridorAlerts'),
+    (snap) => {
+      const now = Date.now();
+      const active: import('../types/transport').CorridorAlert[] = [];
+      snap.forEach((ds) => {
+        const d = ds.data();
+        const expiresAtMs = typeof d.expiresAtMs === 'number' ? d.expiresAtMs : 0;
+        if (expiresAtMs <= now) return; // Automatically drop expired >2h alerts
+        active.push({
+          id: String(d.id ?? ds.id),
+          ownerId: String(d.ownerId ?? ''),
+          corridorKey: String(d.corridorKey ?? ''),
+          originId: String(d.originId ?? ''),
+          destinationId: String(d.destinationId ?? ''),
+          corridorLabel: String(d.corridorLabel ?? ''),
+          category: d.category as import('../types/transport').CorridorAlertCategory,
+          note: String(d.note ?? ''),
+          reporterLabel: String(d.reporterLabel ?? 'Commuter'),
+          createdAt: String(d.createdAt ?? ''),
+          expiresAtMs,
+        });
+      });
+      active.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onData(active);
+    },
+    (err) => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, 'corridorAlerts');
+      } catch (e) {
+        onError(e instanceof Error ? e.message : String(e));
+      }
+    }
+  );
+}

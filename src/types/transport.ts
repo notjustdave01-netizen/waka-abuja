@@ -375,3 +375,24 @@ export interface UserPreferences {
   trustedContactName?: string;
   trustedContactPhone?: string;
 }
+
+export type CorridorAlertCategory =
+  | 'rain_surge'
+  | 'traffic_holdup'
+  | 'long_queue'
+  | 'roadblock'
+  | 'fare_spike';
+
+export interface CorridorAlert {
+  id: string;
+  ownerId: string;
+  corridorKey: string;
+  originId: string;
+  destinationId: string;
+  corridorLabel: string;
+  category: CorridorAlertCategory;
+  note: string;
+  reporterLabel: string;
+  createdAt: string;
+  expiresAtMs: number;
+}

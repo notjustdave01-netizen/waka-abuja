@@ -4,12 +4,14 @@ import { ModeIcon } from '../components/Icons';
 import { ABUJA_LOCATIONS, LOCATION_BY_ID } from '../data/locations';
 import { calculateCommuteBudget } from '../engine/commuteCalculator';
 import { formatNairaRange, formatShortDate, formatTimeRange, modeLabel } from '../engine/format';
+import { MultiStopBudgetPlanner } from '../features/saved/MultiStopBudgetPlanner';
 import { useWaka } from '../storage/WakaContext';
 import type { DeparturePeriod, PublicTransportMode, SavedJourneyRecord } from '../types/transport';
 
 export const SavedPage: React.FC = () => {
   const navigate = useNavigate();
   const {
+    user,
     preferences,
     savedJourneys,
     removeSavedJourney,
@@ -20,7 +22,7 @@ export const SavedPage: React.FC = () => {
     isOnline,
   } = useWaka();
 
-  const [tab, setTab] = useState<'journeys' | 'calculator'>('journeys');
+  const [tab, setTab] = useState<'journeys' | 'calculator' | 'multistop'>('journeys');
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Commute calculator state (evaluates outward & return independently)
@@ -62,7 +64,9 @@ export const SavedPage: React.FC = () => {
         <div>
           <h1 style={{ fontSize: '1.6rem' }}>Saved &amp; Commute</h1>
           <p className="helper-text" style={{ marginTop: 4 }}>
-            Stored on this device only (not synced). Saved itineraries stay readable offline.
+            {user
+              ? 'Synced to your Waka account and cached offline on this device.'
+              : 'Stored on this device only (sign in on Profile to cloud-sync). Saved itineraries stay readable offline.'}
           </p>
         </div>
         <span className={`badge ${isOnline ? 'badge--balanced' : 'badge--demo'}`}>
@@ -89,9 +93,20 @@ export const SavedPage: React.FC = () => {
         >
           Weekly &amp; monthly calculator
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'multistop'}
+          className={`tab-btn${tab === 'multistop' ? ' active' : ''}`}
+          onClick={() => setTab('multistop')}
+        >
+          Abuja Run (Multi-Stop)
+        </button>
       </div>
 
-      {tab === 'journeys' ? (
+      {tab === 'multistop' ? (
+        <MultiStopBudgetPlanner />
+      ) : tab === 'journeys' ? (
         <div className="stack-4">
           {/* Saved Offline Journeys */}
           <section aria-label="Saved offline journeys" className="stack-3">

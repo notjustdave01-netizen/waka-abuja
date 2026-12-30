@@ -5,13 +5,16 @@ import {
   type PromotionBlocker,
 } from '../engine/verifiedPromotion';
 import {
+  deleteCloudCorridorAlert,
   deleteCloudJourney,
   deleteCloudObservation,
+  postCloudCorridorAlert,
   saveCloudIssue,
   saveCloudJourney,
   saveCloudObservation,
   saveCloudTripFeedback,
   saveCloudUserProfile,
+  subscribeCloudCorridorAlerts,
   subscribeCloudObservations,
   subscribeCloudSavedJourneys,
   subscribeCloudUserProfile,
@@ -26,6 +29,8 @@ import {
 import type {
   ActiveGuidedTrip,
   CommunityObservation,
+  CorridorAlert,
+  CorridorAlertCategory,
   DataMode,
   DeparturePeriod,
   IssueReport,
@@ -60,6 +65,16 @@ interface WakaContextValue {
   signInWithGoogle: () => Promise<boolean>;
   signOut: () => Promise<void>;
   dismissAuthError: () => void;
+
+  corridorAlerts: CorridorAlert[];
+  postCorridorAlert: (input: {
+    originId: string;
+    destinationId: string;
+    corridorLabel: string;
+    category: CorridorAlertCategory;
+    note: string;
+  }) => Promise<boolean>;
+  deleteCorridorAlert: (id: string) => Promise<void>;
 
   preferences: UserPreferences;
   updatePreferences: (patch: Partial<UserPreferences>) => void;
@@ -128,6 +143,7 @@ export const WakaProvider: React.FC<{
     isEmbeddedWebview()
   );
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('local');
+  const [corridorAlerts, setCorridorAlerts] = useState<CorridorAlert[]>([]);
 
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadPreferences());
   const [savedJourneys, setSavedJourneys] = useState<SavedJourneyRecord[]>([]);
@@ -224,14 +240,17 @@ export const WakaProvider: React.FC<{
     let unsubProfile: (() => void) | null = null;
     let unsubSaved: (() => void) | null = null;
     let unsubObs: (() => void) | null = null;
+    let unsubAlerts: (() => void) | null = null;
 
     const cleanupSubs = () => {
       unsubProfile?.();
       unsubSaved?.();
       unsubObs?.();
+      unsubAlerts?.();
       unsubProfile = null;
       unsubSaved = null;
       unsubObs = null;
+      unsubAlerts = null;
     };
 
     const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
@@ -241,6 +260,7 @@ export const WakaProvider: React.FC<{
 
       if (!nextUser) {
         setCloudSyncStatus('local');
+        setCorridorAlerts([]);
         return;
       }
 
@@ -324,6 +344,13 @@ export const WakaProvider: React.FC<{
         },
         onErr
       );
+
+      unsubAlerts = subscribeCloudCorridorAlerts(
+        (alerts) => {
+          setCorridorAlerts(alerts);
+        },
+        onErr
+      );
     });
 
     return () => {
@@ -331,6 +358,52 @@ export const WakaProvider: React.FC<{
       unsubAuth();
     };
   }, [repository]);
+
+  const postCorridorAlert = useCallback(
+    async (input: {
+      originId: string;
+      destinationId: string;
+      corridorLabel: string;
+      category: CorridorAlertCategory;
+      note: string;
+    }): Promise<boolean> => {
+      if (!user) return false;
+      const now = Date.now();
+      const firstName =
+        (preferences.displayName || user.displayName || 'Commuter').trim().split(/\s+/)[0] ||
+        'Commuter';
+      const alert: CorridorAlert = {
+        id: `alert-${now}-${Math.random().toString(36).slice(2, 6)}`,
+        ownerId: user.uid,
+        corridorKey: `${input.originId}->${input.destinationId}`,
+        originId: input.originId,
+        destinationId: input.destinationId,
+        corridorLabel: input.corridorLabel,
+        category: input.category,
+        note: input.note.slice(0, 180),
+        reporterLabel: firstName.slice(0, 40),
+        createdAt: new Date(now).toISOString(),
+        expiresAtMs: now + 2 * 60 * 60 * 1000,
+      };
+      try {
+        await postCloudCorridorAlert(user, alert);
+        return true;
+      } catch {
+        setStorageError('Could not post Live Commuter Pulse alert.');
+        return false;
+      }
+    },
+    [user, preferences.displayName]
+  );
+
+  const deleteCorridorAlert = useCallback(async (id: string) => {
+    try {
+      await deleteCloudCorridorAlert(id);
+      setCorridorAlerts((prev) => prev.filter((a) => a.id !== id));
+    } catch {
+      setStorageError('Could not remove corridor alert.');
+    }
+  }, []);
 
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
     setAuthError(null);
@@ -697,6 +770,9 @@ export const WakaProvider: React.FC<{
       signInWithGoogle,
       signOut,
       dismissAuthError,
+      corridorAlerts,
+      postCorridorAlert,
+      deleteCorridorAlert,
       preferences,
       updatePreferences,
       setDataMode,
@@ -741,6 +817,9 @@ export const WakaProvider: React.FC<{
       signInWithGoogle,
       signOut,
       dismissAuthError,
+      corridorAlerts,
+      postCorridorAlert,
+      deleteCorridorAlert,
       preferences,
       updatePreferences,
       setDataMode,

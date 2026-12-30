@@ -105,6 +105,25 @@
         "comment": { "type": "string", "maxLength": 400 }
       },
       "required": ["id", "ownerId", "createdAt", "corridor", "journeySignature", "dataMode", "reachedDestination", "stepClarity", "fareAccuracy", "comment"]
+    },
+    "CorridorAlert": {
+      "title": "Live Commuter Pulse Alert",
+      "description": "Short-lived (2-hour TTL) commuter-reported roadside heads-up for an Abuja corridor.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "corridorKey": { "type": "string", "maxLength": 160 },
+        "originId": { "type": "string", "maxLength": 80 },
+        "destinationId": { "type": "string", "maxLength": 80 },
+        "corridorLabel": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["rain_surge", "traffic_holdup", "long_queue", "roadblock", "fare_spike"] },
+        "note": { "type": "string", "maxLength": 180 },
+        "reporterLabel": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "expiresAtMs": { "type": "number" }
+      },
+      "required": ["id", "ownerId", "corridorKey", "originId", "destinationId", "corridorLabel", "category", "note", "reporterLabel", "createdAt", "expiresAtMs"]
     }
   },
   "firestore": {
@@ -127,6 +146,10 @@
     "/tripFeedback/{feedbackId}": {
       "schema": "TripFeedback",
       "description": "Post-trip pilot feedback entries"
+    },
+    "/corridorAlerts/{alertId}": {
+      "schema": "CorridorAlert",
+      "description": "2-hour expiring commuter-reported roadside heads-ups"
     }
   }
 }

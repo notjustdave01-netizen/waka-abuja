@@ -144,3 +144,21 @@ describe('Carry Change Naira breakdown helper', () => {
     expect(suggestChangeBreakdown(1000, 1200)).toMatch(/1×₦1,000/);
   });
 });
+
+describe('Multi-Stop Abuja Run day budget planner', () => {
+  it('chains mapped hops and honestly flags uncovered hops without inventing fares', async () => {
+    const { planMultiStopRun } = await import('../engine/multiStopPlanner');
+    const res = planMultiStopRun({
+      stopLocationIds: ['lugbe', 'garki-area-1', 'wuse-market', 'mpape'],
+      period: 'morning',
+      dataMode: 'demo',
+      priority: 'cheapest',
+    });
+    expect(res.hops).toHaveLength(3);
+    expect(res.coveredHopsCount).toBe(2);
+    expect(res.missingHopsCount).toBe(1);
+    expect(res.totalFareMinNgn).toBeGreaterThan(0);
+    expect(res.hops[2].selectedJourney).toBeNull();
+    expect(res.changeTip.length).toBeGreaterThan(0);
+  });
+});

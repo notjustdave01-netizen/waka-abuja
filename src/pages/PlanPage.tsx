@@ -13,6 +13,7 @@ import {
 } from '../engine/format';
 import { DEFAULT_FILTERS, isPeakPeriod, planJourneys } from '../engine/router';
 import { AbujaSchematicMap } from '../features/map/AbujaSchematicMap';
+import { CorridorPulsePanel } from '../features/planner/CorridorPulsePanel';
 import { JourneyDetail } from '../features/planner/JourneyDetail';
 import { LocationAutocomplete } from '../features/planner/LocationAutocomplete';
 import { useWaka } from '../storage/WakaContext';
@@ -402,6 +403,14 @@ export const PlanPage: React.FC = () => {
               {/* Results Section */}
               {hasSearched && queryResult && (
                 <section aria-label="Journey options" aria-live="polite" className="stack-3">
+                  {queryResult.origin && queryResult.destination && (
+                    <CorridorPulsePanel
+                      originId={queryResult.origin.id}
+                      originName={queryResult.origin.name}
+                      destinationId={queryResult.destination.id}
+                      destinationName={queryResult.destination.name}
+                    />
+                  )}
                   <div className="results-toolbar">
                     <div>
                       <h2 style={{ fontSize: '1.2rem' }}>

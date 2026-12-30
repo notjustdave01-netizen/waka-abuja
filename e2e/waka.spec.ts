@@ -94,6 +94,7 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     // Return to Plan and tap 1-tap Get Me To Work shortcut
     await page.goto('/');
     await page.getByRole('button', { name: /get me to work/i }).click();
+    await expect(page.getByText(/live commuter pulse/i)).toBeVisible();
     await page.getByRole('button', { name: /view instructions/i }).first().click();
     await expect(page.getByText(/carry change tip/i)).toBeVisible();
 
@@ -101,5 +102,12 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     await page.getByRole('button', { name: /start journey/i }).click();
     await page.getByRole('button', { name: /safety check-in/i }).click();
     await expect(page.getByLabel(/plate number/i)).toBeVisible();
+
+    // Check Abuja Run (Multi-Stop) Day Budget Planner
+    await page.goto('/saved');
+    await page.getByRole('tab', { name: /abuja run/i }).click();
+    await expect(page.getByText(/estimated full-day cash budget/i)).toBeVisible();
+    await page.getByRole('button', { name: /\+ add return to start/i }).click();
+    await expect(page.getByText(/hop 3:/i)).toBeVisible();
   });
 });
