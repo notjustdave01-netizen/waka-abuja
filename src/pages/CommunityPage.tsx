@@ -1,7 +1,9 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ABUJA_LOCATIONS, BOARDING_STOPS, LOCATION_BY_ID, STOP_BY_ID } from '../data/locations';
 import { formatNaira, formatShortDate, modeLabel, statusLabel } from '../engine/format';
+import { FieldScoutStopwatch } from '../features/community/FieldScoutStopwatch';
+import { PilotInviteCard } from '../features/community/PilotInviteCard';
 import {
   observationsToCsv,
   triggerFileDownload,
@@ -49,9 +51,18 @@ export const CommunityPage: React.FC = () => {
     pilotEvents,
     tripFeedback,
     setDataMode,
+    user,
+    isPilotAdmin,
+    signInWithGoogle,
   } = useWaka();
 
-  const [tab, setTab] = useState<'contribute' | 'report' | 'review'>('contribute');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState<'contribute' | 'scout' | 'report' | 'review'>(() =>
+    initialTab === 'scout' || initialTab === 'report' || initialTab === 'review'
+      ? initialTab
+      : 'contribute'
+  );
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Contribution form state
@@ -192,13 +203,15 @@ export const CommunityPage: React.FC = () => {
       evidenceType,
       accessibilityNotes: accessibilityNotes.trim(),
       additionalNotes: additionalNotes.trim(),
-      status: 'draft',
+      status: user ? 'submitted_for_review' : 'draft',
     };
 
     const ok = await saveObservation(obs);
     if (ok) {
       setFormSuccess(
-        'Saved locally on this device as an unpublished Draft. It has NOT been sent to a server and will not appear in Verified Mode until reviewed and approved.'
+        user
+          ? 'Submitted directly to the Waka Abuja pilot team for verification! Once approved, it will help power Verified Mode for everyone.'
+          : 'Saved locally on this device as an unpublished Draft. Sign in with Google above to share it with the Waka Abuja team for verification.'
       );
       setOriginName('');
       setDestinationName('');
@@ -275,15 +288,78 @@ export const CommunityPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const qOrigin = searchParams.get('origin');
+    const qDest = searchParams.get('dest');
+    const qMode = searchParams.get('mode');
+    if (qOrigin) {
+      const matched = LOCATION_BY_ID.get(qOrigin) ?? matchLocationByName(qOrigin);
+      if (matched) {
+        setOriginName(matched.name);
+        setOriginLocationId(matched.id);
+        const firstStop = matched.stopIds[0] ?? '';
+        setFromStopId(firstStop);
+        const stop = firstStop ? STOP_BY_ID.get(firstStop) : undefined;
+        if (stop) {
+          setBoardingLandmark(stop.publicLandmark);
+          if (stop.roadSide) setRoadSide(stop.roadSide);
+        }
+      }
+    }
+    if (qDest) {
+      const matched = LOCATION_BY_ID.get(qDest) ?? matchLocationByName(qDest);
+      if (matched) {
+        setDestinationName(matched.name);
+        setDestinationLocationId(matched.id);
+        const firstStop = matched.stopIds[0] ?? '';
+        setToStopId(firstStop);
+        const stop = firstStop ? STOP_BY_ID.get(firstStop) : undefined;
+        if (stop) setAlightingLandmark(stop.publicLandmark);
+      }
+    }
+    if (qMode === 'bus' || qMode === 'shuttle' || qMode === 'keke') {
+      setMode(qMode);
+    }
+  }, [searchParams]);
+
   return (
     <div className="page-container stack-4">
-      <header>
+      <header className="stack-2">
         <h1 style={{ fontSize: '1.6rem' }}>Community Fieldwork</h1>
-        <p className="helper-text" style={{ marginTop: 4 }}>
-          Help map Abuja’s real boarding landmarks, destination calls, and paid fares. In this
-          local-first pilot build, entries are saved as unpublished drafts on this device — never
-          sent to a server or published automatically.
+        <p className="helper-text">
+          Help map Abuja’s real boarding landmarks, destination calls, and paid fares. Every
+          verified submission improves Waka’s route data for the whole city.
         </p>
+
+        {isPilotAdmin ? (
+          <div className="banner banner--verified" role="status">
+            <strong>Pilot Admin Inbox Active:</strong> You are receiving live route observations,
+            issue reports, and trip feedback from all signed-in Abuja commuters. Review and approve
+            stop-linked entries in <strong>Pilot review workspace</strong> to publish them to
+            Verified Mode for everyone.
+          </div>
+        ) : user ? (
+          <div className="banner banner--verified" role="status">
+            <strong>Connected to Waka Abuja Data Collection:</strong> Observations and issue reports
+            you submit here are shared directly with the Waka team to verify landmarks, fares, and
+            travel times. Unreviewed entries are never published automatically.
+          </div>
+        ) : (
+          <div className="banner banner--demo row-between" style={{ flexWrap: 'wrap', gap: 10 }}>
+            <span style={{ flex: '1 1 240px' }}>
+              <strong>Share your street data with Waka:</strong> Right now entries save on this
+              device only. Sign in with Google (1 tap) to send your observations directly to the
+              Waka Abuja team.
+            </span>
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => void signInWithGoogle()}
+            >
+              Sign in to share data
+            </button>
+          </div>
+        )}
       </header>
 
       <div className="tabs-bar" role="tablist" aria-label="Community sections">
@@ -295,6 +371,15 @@ export const CommunityPage: React.FC = () => {
           onClick={() => setTab('contribute')}
         >
           Log route observation
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'scout'}
+          className={`tab-btn${tab === 'scout' ? ' active' : ''}`}
+          onClick={() => setTab('scout')}
+        >
+          Field Scout (Live)
         </button>
         <button
           type="button"
@@ -315,6 +400,14 @@ export const CommunityPage: React.FC = () => {
           Pilot review workspace ({observations.length + issues.length})
         </button>
       </div>
+
+      {/* TAB: Field Scout (Live Stopwatch + Pilot Coverage Tracker + WhatsApp Invite) */}
+      {tab === 'scout' && (
+        <div className="stack-4">
+          <FieldScoutStopwatch />
+          <PilotInviteCard />
+        </div>
+      )}
 
       {/* TAB 1: Contribution Form */}
       {tab === 'contribute' && (
@@ -689,7 +782,7 @@ export const CommunityPage: React.FC = () => {
 
           <div>
             <button type="submit" className="btn btn--primary">
-              Save observation draft locally
+              {user ? 'Submit observation to Waka team →' : 'Save observation draft locally'}
             </button>
           </div>
         </form>

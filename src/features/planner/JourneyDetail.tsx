@@ -408,15 +408,85 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
             ))}
         </div>
 
+        {/* Off-Peak vs Peak Reality Bar (strictly from recorded leg observations) */}
+        {(() => {
+          const transitLegs = journey.legs.filter((l) => l.type === 'transit');
+          const hasBoth =
+            transitLegs.length > 0 &&
+            transitLegs.every(
+              (l) =>
+                l.offPeakFareMinNgn !== undefined &&
+                l.offPeakFareMaxNgn !== undefined &&
+                l.peakFareMinNgn !== undefined &&
+                l.peakFareMaxNgn !== undefined
+            );
+          if (!hasBoth) return null;
+          const offMin = transitLegs.reduce((s, l) => s + (l.offPeakFareMinNgn ?? 0), 0);
+          const offMax = transitLegs.reduce((s, l) => s + (l.offPeakFareMaxNgn ?? 0), 0);
+          const pkMin = transitLegs.reduce((s, l) => s + (l.peakFareMinNgn ?? 0), 0);
+          const pkMax = transitLegs.reduce((s, l) => s + (l.peakFareMaxNgn ?? 0), 0);
+          const maxScale = Math.max(pkMax, offMax, 1);
+          const offWidth = Math.round((offMax / maxScale) * 100);
+          const pkWidth = Math.round((pkMax / maxScale) * 100);
+          return (
+            <div className="card card--subtle stack-2" aria-label="Off-peak versus peak fare comparison">
+              <span className="field-label">OFF-PEAK VS PEAK FARE REALITY</span>
+              <div className="stack-2">
+                <div>
+                  <div className="row-between" style={{ fontSize: '0.84rem', marginBottom: 4 }}>
+                    <span>Off-peak (midday / quiet hours)</span>
+                    <strong className="tabular">{formatNairaRange(offMin, offMax)}</strong>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${offWidth}%`, background: 'var(--waka-forest)' }}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="row-between" style={{ fontSize: '0.84rem', marginBottom: 4 }}>
+                    <span>Peak (morning / evening rush)</span>
+                    <strong className="tabular">{formatNairaRange(pkMin, pkMax)}</strong>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${pkWidth}%`, background: 'var(--waka-yellow)' }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="callout-box">
           <strong>Carry change tip:</strong>{' '}
           {suggestChangeBreakdown(journey.totalFareMinNgn, journey.totalFareMaxNgn)}
         </div>
 
-        <p className="helper-text">
-          Observed ranges vary with peak traffic, rain, fuel prices, and bargaining. Always agree on
-          your fare before boarding.
-        </p>
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          <p className="helper-text" style={{ flex: '1 1 220px' }}>
+            Observed ranges vary with peak traffic, rain, fuel prices, and bargaining. Always agree
+            on your fare before boarding.
+          </p>
+          <button
+            type="button"
+            className="btn btn--outline btn--sm"
+            onClick={() => {
+              const firstMode =
+                journey.legs.find((l) => l.type === 'transit')?.mode ?? 'bus';
+              navigate(
+                `/community?origin=${encodeURIComponent(journey.origin.id)}&dest=${encodeURIComponent(
+                  journey.destination.id
+                )}&mode=${encodeURIComponent(firstMode)}`
+              );
+            }}
+          >
+            Log what I actually paid →
+          </button>
+        </div>
       </div>
     </section>
   );

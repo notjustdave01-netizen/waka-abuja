@@ -50,6 +50,7 @@ export const GuidedTripPage: React.FC = () => {
   const [actualPaid, setActualPaid] = useState('');
   const [feedbackNote, setFeedbackNote] = useState('');
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
+  const [boardChecks, setBoardChecks] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     return () => {
@@ -416,10 +417,50 @@ export const GuidedTripPage: React.FC = () => {
               </p>
             )}
             {currentStep.phase === 'call_and_fare' && currentLeg && (
-              <p style={{ fontSize: '0.84rem', color: 'var(--waka-yellow)' }}>
-                <strong>Cash tip:</strong>{' '}
-                {suggestChangeBreakdown(currentLeg.fareMinNgn, currentLeg.fareMaxNgn)}
-              </p>
+              <div className="stack-2">
+                <p style={{ fontSize: '0.84rem', color: 'var(--waka-yellow)' }}>
+                  <strong>Cash tip:</strong>{' '}
+                  {suggestChangeBreakdown(currentLeg.fareMinNgn, currentLeg.fareMaxNgn)}
+                </p>
+                <div
+                  role="group"
+                  aria-label="Before you board checklist"
+                  className="row-wrap"
+                  style={{ gap: 6 }}
+                >
+                  {[
+                    { key: 'call', label: 'Confirmed callout' },
+                    { key: 'fare', label: 'Agreed fare first' },
+                    { key: 'change', label: 'Small change ready' },
+                  ].map((item) => {
+                    const checkKey = `${clampedIndex}-${item.key}`;
+                    const checked = Boolean(boardChecks[checkKey]);
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        aria-pressed={checked}
+                        className={`chip${checked ? ' chip--active' : ''}`}
+                        style={
+                          checked
+                            ? undefined
+                            : {
+                                background: 'rgba(255,255,255,0.1)',
+                                color: '#FFFFFF',
+                                borderColor: 'rgba(255,255,255,0.24)',
+                              }
+                        }
+                        onClick={() =>
+                          setBoardChecks((prev) => ({ ...prev, [checkKey]: !prev[checkKey] }))
+                        }
+                      >
+                        {checked ? '✓ ' : '○ '}
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
             <div className="row-wrap">

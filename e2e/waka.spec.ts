@@ -29,6 +29,7 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     // Open instructions for first result
     await page.getByRole('button', { name: /view instructions/i }).first().click();
     await expect(page.getByText(/step-by-step street instructions/i)).toBeVisible();
+    await expect(page.getByText(/off-peak vs peak fare reality/i)).toBeVisible();
 
     // Save for offline
     await page.getByRole('button', { name: /save for offline/i }).click();
@@ -39,10 +40,13 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     await expect(page.getByText(/step 1 of/i)).toBeVisible();
     await page.getByRole('button', { name: /i'm at this landmark/i }).click();
     await expect(page.getByText(/step 2 of/i)).toBeVisible();
+    await page.getByRole('button', { name: /next step →/i }).click();
+    await expect(page.getByText(/step 3 of/i)).toBeVisible();
+    await page.getByRole('button', { name: /agreed fare first/i }).click();
 
     // Reload browser and confirm IndexedDB persistence
     await page.reload();
-    await expect(page.getByText(/step 2 of/i)).toBeVisible();
+    await expect(page.getByText(/step 3 of/i)).toBeVisible();
   });
 
   test('navigates across Explore (Map, Hubs, Fare Check, Phrasebook, Guide), Saved, Community, and Profile cleanly', async ({
@@ -73,6 +77,13 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     // Street-smart guide
     await page.getByRole('tab', { name: /street-smart guide/i }).click();
     await expect(page.getByText(/bus vs shuttle vs keke/i)).toBeVisible();
+
+    // Community -> Field Scout (Live) + Pilot Corridor Verification Tracker + WhatsApp Invite
+    await page.goto('/community');
+    await page.getByRole('tab', { name: /field scout/i }).click();
+    await expect(page.getByRole('heading', { name: /live field scout stopwatch/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /pilot corridor verification tracker/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /invite an abuja commuter to test/i })).toBeVisible();
 
     await page.goto('/saved');
     await page.getByRole('tab', { name: /weekly & monthly calculator/i }).click();
