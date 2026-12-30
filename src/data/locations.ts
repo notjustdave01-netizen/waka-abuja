@@ -254,6 +254,32 @@ export const ABUJA_LOCATIONS: LocationEntry[] = [
     hasVerifiedCoverage: false,
     coverageNote: 'Not yet mapped in the pilot network.',
   },
+  {
+    id: 'kuje',
+    name: 'Kuje',
+    district: 'Kuje Area Council',
+    category: 'terminal',
+    aliases: ['kuje park', 'kuje motor park', 'kuje garage', 'kuje town', 'kuje junction', 'kuje market'],
+    publicLandmarks: ['Kuje Motor Park (Main Garage)', 'Kuje Market Junction', 'Kuje–Airport Road Junction'],
+    stopIds: ['stop-kuje-park', 'stop-kuje-junction'],
+    schematic: { x: 75, y: 635 },
+    hasDemoCoverage: true,
+    hasVerifiedCoverage: true,
+    coverageNote: 'Verified outbound corridors to Lugbe, Garki Area 1, Berger Junction, and Banex.',
+  },
+  {
+    id: 'banex',
+    name: 'Banex (Wuse II)',
+    district: 'Wuse II (Phase 1)',
+    category: 'junction',
+    aliases: ['banex', 'banex plaza', 'banex junction', 'wuse 2', 'wuse ii', 'aminu kano crescent'],
+    publicLandmarks: ['Banex Plaza Junction', 'Aminu Kano Crescent Lay-by'],
+    stopIds: ['stop-banex-junction'],
+    schematic: { x: 565, y: 245 },
+    hasDemoCoverage: true,
+    hasVerifiedCoverage: true,
+    coverageNote: 'Served by verified inbound route from Kuje.',
+  },
 ];
 
 export const BOARDING_STOPS: BoardingStop[] = [
@@ -468,6 +494,39 @@ export const BOARDING_STOPS: BoardingStop[] = [
     district: 'Central Area',
     schematic: { x: 625, y: 365 },
   },
+
+  // Kuje
+  {
+    id: 'stop-kuje-park',
+    locationId: 'kuje',
+    name: 'Kuje Motor Park (Main Garage)',
+    publicLandmark: 'Kuje Motor Park main loading bay along Kuje–Airport Road axis',
+    roadSide: 'City-bound loading bay facing Airport Road',
+    district: 'Kuje',
+    schematic: { x: 75, y: 635 },
+    isHub: true,
+  },
+  {
+    id: 'stop-kuje-junction',
+    locationId: 'kuje',
+    name: 'Kuje–Airport Road Junction',
+    publicLandmark: 'Kuje Junction where Kuje Road meets Nnamdi Azikiwe Airport Expressway',
+    roadSide: 'City-bound side heading toward Lugbe and City Gate',
+    district: 'Kuje',
+    schematic: { x: 102, y: 612 },
+  },
+
+  // Banex (Wuse II)
+  {
+    id: 'stop-banex-junction',
+    locationId: 'banex',
+    name: 'Banex Plaza Junction (Wuse II)',
+    publicLandmark: 'Banex Plaza main junction along Aminu Kano Crescent, Wuse II',
+    roadSide: 'Aminu Kano Crescent drop-off lay-by beside Banex Plaza',
+    district: 'Wuse II',
+    schematic: { x: 565, y: 245 },
+    isHub: true,
+  },
 ];
 
 export const LOCATION_BY_ID = new Map<string, LocationEntry>(
@@ -479,14 +538,17 @@ export const STOP_BY_ID = new Map<string, BoardingStop>(
 );
 
 /**
- * Pilot priority corridors (for quick-select chips in Demo mode).
- * Explicitly represents research candidates, not confirmed live transit services.
+ * Pilot priority corridors (for quick-select chips).
  */
 export const PILOT_CORRIDOR_CHIPS: Array<{
   originId: string;
   destinationId: string;
   label: string;
 }> = [
+  { originId: 'kuje', destinationId: 'lugbe', label: 'Kuje → Lugbe' },
+  { originId: 'kuje', destinationId: 'garki-area-1', label: 'Kuje → Area 1' },
+  { originId: 'kuje', destinationId: 'berger-junction', label: 'Kuje → Berger' },
+  { originId: 'kuje', destinationId: 'banex', label: 'Kuje → Banex' },
   { originId: 'lugbe', destinationId: 'garki-area-1', label: 'Lugbe → Area 1' },
   { originId: 'wuse-market', destinationId: 'garki-area-1', label: 'Wuse Market → Area 1' },
   { originId: 'berger-junction', destinationId: 'jabi', label: 'Berger → Jabi' },

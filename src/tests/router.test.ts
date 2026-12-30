@@ -34,15 +34,45 @@ describe('Directional graph routing engine', () => {
     expect(res.journeys).toHaveLength(0);
   });
 
-  it('returns honest empty state in Verified Mode with zero invented routes', () => {
+  it('returns honest empty state in Verified Mode for unverified corridors like Lugbe -> Area 1', () => {
     const res = planJourneys({
       originId: 'lugbe',
       destinationId: 'garki-area-1',
       period: 'morning',
       dataMode: 'verified',
     });
-    expect(res.emptyReason).toBe('no_verified_data');
+    expect(res.emptyReason).toBe('no_directed_path');
     expect(res.journeys).toHaveLength(0);
+  });
+
+  it('serves the 4 directional Kuje Verified Mode routes with exact reported fares and does not invent reverse routes', () => {
+    const cases: Array<[string, number]> = [
+      ['lugbe', 800],
+      ['garki-area-1', 1300],
+      ['berger-junction', 1500],
+      ['banex', 1500],
+    ];
+    for (const [destId, expectedFare] of cases) {
+      const res = planJourneys({
+        originId: 'kuje',
+        destinationId: destId,
+        period: 'afternoon',
+        dataMode: 'verified',
+      });
+      expect(res.journeys.length).toBeGreaterThanOrEqual(1);
+      expect(res.journeys[0].totalFareMinNgn).toBe(expectedFare);
+      expect(res.journeys[0].totalFareMaxNgn).toBe(expectedFare);
+    }
+
+    // Directional honesty: reverse Lugbe -> Kuje is not invented
+    const rev = planJourneys({
+      originId: 'lugbe',
+      destinationId: 'kuje',
+      period: 'afternoon',
+      dataMode: 'verified',
+    });
+    expect(rev.journeys).toHaveLength(0);
+    expect(rev.emptyReason).toBe('no_directed_path');
   });
 
   it('returns honest no_coverage state for unmapped areas like Mpape', () => {

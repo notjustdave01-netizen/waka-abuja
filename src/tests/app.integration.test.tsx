@@ -92,13 +92,13 @@ describe('Waka 3.0 App integration flows', () => {
     await waitFor(() => expect(statusSelect).toHaveValue('reviewed'));
   });
 
-  it('switches to Verified Mode and shows honest empty state', async () => {
+  it('switches to Verified Mode and shows honest empty state for unverified corridors', async () => {
     const user = userEvent.setup();
     renderApp(['/']);
 
     await user.click(screen.getByRole('button', { name: /switch to verified mode/i }));
     await user.click(screen.getByRole('button', { name: /find my way/i }));
 
-    expect(await screen.findByText(/no verified routes published yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no recorded route for this corridor yet/i)).toBeInTheDocument();
   });
 });

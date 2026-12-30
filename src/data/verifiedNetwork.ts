@@ -7,9 +7,215 @@ import type {
 /**
  * VERIFIED NETWORK DATASET.
  *
- * Strictly empty until real Abuja fieldwork observations are reviewed and approved
- * during the private pilot. Waka never fabricates verified routes.
+ * Contains pilot-owner reported directional corridors for Abuja.
+ * Every segment is strictly directional (A -> B never implies B -> A).
  */
-export const VERIFIED_SEGMENTS: RouteSegment[] = [];
+export const VERIFIED_SEGMENTS: RouteSegment[] = [
+  {
+    id: 'verified-kuje-lugbe-bus',
+    dataset: 'verified',
+    status: 'approved',
+    fromStopId: 'stop-kuje-park',
+    toStopId: 'stop-lugbe-fha-inbound',
+    mode: 'bus',
+    serviceLabel: 'Kuje – Airport Road Bus',
+    boardingLandmark: 'Kuje Motor Park main loading bay (or Kuje–Airport Road Junction).',
+    roadSide: 'City-bound loading bay facing Airport Road toward Lugbe.',
+    destinationCall: '"Lugbe! Airport Road!"',
+    alightingLandmark: 'Lugbe Federal Housing / Airport Road Junction',
+    alightingInstruction:
+      'Tell the driver/conductor "Lugbe" before reaching the Lugbe Federal Housing pedestrian bridge.',
+    fare: {
+      pricingBasis: 'per_person',
+      offPeak: {
+        minNgn: 800,
+        maxNgn: 800,
+        quotedMinNgn: 800,
+        quotedMaxNgn: 800,
+        paidMinNgn: 800,
+        paidMaxNgn: 800,
+      },
+      peak: {
+        minNgn: 800,
+        maxNgn: 800,
+        quotedMinNgn: 800,
+        quotedMaxNgn: 800,
+        paidMinNgn: 800,
+        paidMaxNgn: 800,
+        note: 'Pilot-owner reported fare (₦800). Confirm if morning/evening rush or rain surge applies.',
+      },
+      lastCheckedDate: '2026-12-30',
+      observationCount: 1,
+      confidence: 'low',
+      bargainingTip: 'Confirm ₦800 to Lugbe before boarding at Kuje Motor Park.',
+    },
+    time: {
+      waitMin: 5,
+      waitMax: 15,
+      rideMin: 25,
+      rideMax: 45,
+      peakExtraMin: 10,
+      peakExtraMax: 20,
+      lastCheckedDate: '2026-12-30',
+    },
+    evidenceSummary:
+      'Pilot-owner reported corridor fare (₦800, 30 Dec 2026). Travel times are initial estimates — log timed minutes in Field Scout to improve accuracy.',
+    lastVerifiedDate: '2026-12-30',
+  },
+  {
+    id: 'verified-kuje-area1-bus',
+    dataset: 'verified',
+    status: 'approved',
+    fromStopId: 'stop-kuje-park',
+    toStopId: 'stop-area1-airport-side',
+    mode: 'bus',
+    serviceLabel: 'Kuje – Area 1 Direct Bus',
+    boardingLandmark: 'Kuje Motor Park main loading bay along Kuje–Airport Road axis.',
+    roadSide: 'City-bound loading bay facing Airport Road toward City Gate / Area 1.',
+    destinationCall: '"Area One! Area One straight!"',
+    alightingLandmark: 'Area 1 Roundabout (Airport Road lay-by)',
+    alightingInstruction:
+      'Ride straight down Airport Road past Lugbe and City Gate, then alight at Area 1 Roundabout.',
+    fare: {
+      pricingBasis: 'per_person',
+      offPeak: {
+        minNgn: 1300,
+        maxNgn: 1300,
+        quotedMinNgn: 1300,
+        quotedMaxNgn: 1300,
+        paidMinNgn: 1300,
+        paidMaxNgn: 1300,
+      },
+      peak: {
+        minNgn: 1300,
+        maxNgn: 1300,
+        quotedMinNgn: 1300,
+        quotedMaxNgn: 1300,
+        paidMinNgn: 1300,
+        paidMaxNgn: 1300,
+        note: 'Pilot-owner reported fare (₦1,300). Confirm if morning/evening rush or rain surge applies.',
+      },
+      lastCheckedDate: '2026-12-30',
+      observationCount: 1,
+      confidence: 'low',
+      bargainingTip: 'Confirm ₦1,300 straight to Area 1 before boarding.',
+    },
+    time: {
+      waitMin: 5,
+      waitMax: 15,
+      rideMin: 40,
+      rideMax: 65,
+      peakExtraMin: 15,
+      peakExtraMax: 30,
+      lastCheckedDate: '2026-12-30',
+    },
+    evidenceSummary:
+      'Pilot-owner reported corridor fare (₦1,300, 30 Dec 2026). Travel times are initial estimates — log timed minutes in Field Scout to improve accuracy.',
+    lastVerifiedDate: '2026-12-30',
+  },
+  {
+    id: 'verified-kuje-berger-bus',
+    dataset: 'verified',
+    status: 'approved',
+    fromStopId: 'stop-kuje-park',
+    toStopId: 'stop-berger-east',
+    mode: 'bus',
+    serviceLabel: 'Kuje – Berger Direct Bus',
+    boardingLandmark: 'Kuje Motor Park main loading bay along Kuje–Airport Road axis.',
+    roadSide: 'City-bound loading bay for vehicles heading straight to Berger.',
+    destinationCall: '"Berger! Berger straight!"',
+    alightingLandmark: 'Berger Roundabout / Under-Bridge Lay-by',
+    alightingInstruction:
+      'Confirm the bus goes all the way to Berger before boarding, then alight at Berger Roundabout.',
+    fare: {
+      pricingBasis: 'per_person',
+      offPeak: {
+        minNgn: 1500,
+        maxNgn: 1500,
+        quotedMinNgn: 1500,
+        quotedMaxNgn: 1500,
+        paidMinNgn: 1500,
+        paidMaxNgn: 1500,
+      },
+      peak: {
+        minNgn: 1500,
+        maxNgn: 1500,
+        quotedMinNgn: 1500,
+        quotedMaxNgn: 1500,
+        paidMinNgn: 1500,
+        paidMaxNgn: 1500,
+        note: 'Pilot-owner reported fare (₦1,500). Confirm if morning/evening rush or rain surge applies.',
+      },
+      lastCheckedDate: '2026-12-30',
+      observationCount: 1,
+      confidence: 'low',
+      bargainingTip: 'Confirm ₦1,500 straight to Berger before stepping in.',
+    },
+    time: {
+      waitMin: 8,
+      waitMax: 18,
+      rideMin: 50,
+      rideMax: 75,
+      peakExtraMin: 15,
+      peakExtraMax: 30,
+      lastCheckedDate: '2026-12-30',
+    },
+    evidenceSummary:
+      'Pilot-owner reported corridor fare (₦1,500, 30 Dec 2026). Travel times are initial estimates — log timed minutes in Field Scout to improve accuracy.',
+    lastVerifiedDate: '2026-12-30',
+  },
+  {
+    id: 'verified-kuje-banex-bus',
+    dataset: 'verified',
+    status: 'approved',
+    fromStopId: 'stop-kuje-park',
+    toStopId: 'stop-banex-junction',
+    mode: 'bus',
+    serviceLabel: 'Kuje – Banex (Wuse II) Bus',
+    boardingLandmark: 'Kuje Motor Park main loading bay along Kuje–Airport Road axis.',
+    roadSide: 'City-bound loading bay for vehicles heading to Wuse II / Banex.',
+    destinationCall: '"Banex! Wuse 2 / Banex!"',
+    alightingLandmark: 'Banex Plaza Junction (Aminu Kano Crescent, Wuse II)',
+    alightingInstruction:
+      'Tell the conductor "Banex Junction" and alight at the lay-by beside Banex Plaza along Aminu Kano Crescent.',
+    fare: {
+      pricingBasis: 'per_person',
+      offPeak: {
+        minNgn: 1500,
+        maxNgn: 1500,
+        quotedMinNgn: 1500,
+        quotedMaxNgn: 1500,
+        paidMinNgn: 1500,
+        paidMaxNgn: 1500,
+      },
+      peak: {
+        minNgn: 1500,
+        maxNgn: 1500,
+        quotedMinNgn: 1500,
+        quotedMaxNgn: 1500,
+        paidMinNgn: 1500,
+        paidMaxNgn: 1500,
+        note: 'Pilot-owner reported fare (₦1,500). Confirm if morning/evening rush or rain surge applies.',
+      },
+      lastCheckedDate: '2026-12-30',
+      observationCount: 1,
+      confidence: 'low',
+      bargainingTip: 'Confirm ₦1,500 to Banex (Wuse II) before boarding.',
+    },
+    time: {
+      waitMin: 8,
+      waitMax: 18,
+      rideMin: 55,
+      rideMax: 80,
+      peakExtraMin: 15,
+      peakExtraMax: 30,
+      lastCheckedDate: '2026-12-30',
+    },
+    evidenceSummary:
+      'Pilot-owner reported corridor fare (₦1,500, 30 Dec 2026). Travel times are initial estimates — log timed minutes in Field Scout to improve accuracy.',
+    lastVerifiedDate: '2026-12-30',
+  },
+];
+
 export const VERIFIED_TRANSFERS: TransferConnection[] = [];
 export const VERIFIED_CAR_HAILING: CarHailingComparison[] = [];

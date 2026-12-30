@@ -43,7 +43,10 @@ export function getNetworkDataset(
     };
   }
   return {
-    segments: DEMO_SEGMENTS.filter((s) => s.status === 'approved'),
+    segments: [
+      ...DEMO_SEGMENTS.filter((s) => s.status === 'approved'),
+      ...VERIFIED_SEGMENTS.filter((s) => s.status === 'approved'),
+    ],
     transfers: DEMO_TRANSFERS.filter((t) => t.status === 'approved'),
     carHailing: DEMO_CAR_HAILING,
   };

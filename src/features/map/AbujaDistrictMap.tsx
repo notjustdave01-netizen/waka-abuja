@@ -27,6 +27,8 @@ const ABUJA_DISTRICT_COORDS: Record<string, [number, number]> = {
   kado: [9.0824, 7.4265],
   katampe: [9.1045, 7.4561],
   mpape: [9.1243, 7.4930],
+  kuje: [8.8795, 7.2275],
+  banex: [9.0835, 7.4682],
 };
 
 interface AbujaDistrictMapProps {
