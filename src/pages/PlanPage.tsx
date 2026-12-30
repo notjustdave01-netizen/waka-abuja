@@ -404,14 +404,6 @@ export const PlanPage: React.FC = () => {
               {/* Results Section */}
               {hasSearched && queryResult && (
                 <section aria-label="Journey options" aria-live="polite" className="stack-3">
-                  {queryResult.origin && queryResult.destination && (
-                    <CorridorPulsePanel
-                      originId={queryResult.origin.id}
-                      originName={queryResult.origin.name}
-                      destinationId={queryResult.destination.id}
-                      destinationName={queryResult.destination.name}
-                    />
-                  )}
                   <div className="results-toolbar">
                     <div>
                       <h2 style={{ fontSize: '1.2rem' }}>
@@ -626,9 +618,11 @@ export const PlanPage: React.FC = () => {
                                     journey.dataset === 'demo' ? 'badge--demo' : 'badge--muted'
                                   }`}
                                 >
-                                  {confidenceLabel(journey.confidence)}
+                                  {journey.dataset === 'demo'
+                                    ? 'Demo route — do not travel with this'
+                                    : confidenceLabel(journey.confidence)}
                                 </span>
-                                {journey.isStale && (
+                                {journey.isStale && journey.dataset !== 'demo' && (
                                   <span className="badge badge--danger">Stale check</span>
                                 )}
                               </div>
@@ -680,8 +674,12 @@ export const PlanPage: React.FC = () => {
                               {journey.totalWalkMeters !== undefined && (
                                 <span>{formatDistance(journey.totalWalkMeters)}</span>
                               )}
-                              <span>Checked {formatShortDate(journey.lastVerifiedDate)}</span>
-                              <span>{journey.totalObservations} observations</span>
+                              {journey.dataset === 'verified' && (
+                                <>
+                                  <span>Checked {formatShortDate(journey.lastVerifiedDate)}</span>
+                                  <span>{journey.totalObservations} observations</span>
+                                </>
+                              )}
                             </div>
 
                             <div className="journey-actions">
@@ -790,14 +788,6 @@ export const PlanPage: React.FC = () => {
                             Check live quote on Bolt ↗
                           </a>
                           <a
-                            href="https://m.uber.com/"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn--outline btn--sm"
-                          >
-                            Uber ↗
-                          </a>
-                          <a
                             href="https://indrive.com/"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -809,6 +799,16 @@ export const PlanPage: React.FC = () => {
                       </aside>
                     );
                   })()}
+
+                  {/* Live Commuter Pulse sits below route results */}
+                  {queryResult.origin && queryResult.destination && (
+                    <CorridorPulsePanel
+                      originId={queryResult.origin.id}
+                      originName={queryResult.origin.name}
+                      destinationId={queryResult.destination.id}
+                      destinationName={queryResult.destination.name}
+                    />
+                  )}
                 </section>
               )}
             </>

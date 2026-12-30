@@ -1135,6 +1135,6 @@ export const DEMO_CAR_HAILING: CarHailingComparison[] = [
     observationCount: 4,
     confidence: 'demo',
     note: 'Door-to-door per-vehicle estimate (not per person). Useful if splitting among 3–4 riders or carrying luggage.',
-    providerDisclaimer: 'Waka does not book rides. Open Bolt, Uber, or inDrive directly to check live surge pricing and driver availability.',
+    providerDisclaimer: 'Waka does not book rides. Open Bolt or inDrive directly to check live surge pricing and driver availability.',
   },
 ];

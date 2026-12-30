@@ -214,8 +214,10 @@ export const CommunityPage: React.FC = () => {
     if (ok) {
       setFormSuccess(
         user
-          ? 'Submitted directly to the Waka Abuja pilot team for verification! Once approved, it will help power Verified Mode for everyone.'
-          : 'Saved locally on this device as an unpublished Draft. Sign in with Google above to share it with the Waka Abuja team for verification.'
+          ? 'Delivered to the Waka Abuja pilot team for verification! Once approved, it will help power Verified Mode for everyone.'
+          : typeof navigator !== 'undefined' && navigator.onLine
+            ? 'Saved locally on this device and sent anonymously to the Waka Abuja pilot team for review.'
+            : 'Saved locally on this device (offline). Reconnect or sign in with Google to send it to the Waka team.'
       );
       setOriginName('');
       setDestinationName('');
@@ -528,19 +530,19 @@ export const CommunityPage: React.FC = () => {
             </div>
 
             <div className="field-group">
-              <label htmlFor="obs-evidence" className="field-label">
-                EVIDENCE TYPE *
+              <label htmlFor="obs-paid" className="field-label">
+                FARE ACTUALLY PAID (₦)
               </label>
-              <select
-                id="obs-evidence"
-                className="select"
-                value={evidenceType}
-                onChange={(e) => setEvidenceType(e.target.value as EvidenceType)}
-              >
-                <option value="personally_travelled">Personally travelled</option>
-                <option value="observed">Observed at stop</option>
-                <option value="reported">Reported by commuter</option>
-              </select>
+              <input
+                id="obs-paid"
+                className="input"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                placeholder="e.g. 500"
+                value={farePaid}
+                onChange={(e) => setFarePaid(e.target.value)}
+              />
             </div>
           </div>
 
@@ -574,204 +576,220 @@ export const CommunityPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid-2">
-            <div className="field-group">
-              <label htmlFor="obs-roadside" className="field-label">
-                SIDE OF THE ROAD (WHERE RELEVANT)
-              </label>
-              <input
-                id="obs-roadside"
-                className="input"
-                placeholder="e.g. City-bound service lane facing City Gate"
-                value={roadSide}
-                onChange={(e) => setRoadSide(e.target.value)}
-              />
-            </div>
+          <details className="card card--subtle">
+            <summary
+              style={{
+                cursor: 'pointer',
+                fontWeight: 700,
+                fontSize: '0.92rem',
+                color: 'var(--waka-ink)',
+                listStyle: 'none',
+              }}
+            >
+              + Add optional street details (road side, callout, timings &amp; notes)
+            </summary>
 
-            <div className="field-group">
-              <label htmlFor="obs-call" className="field-label">
-                DRIVER / CONDUCTOR DESTINATION CALL
-              </label>
-              <input
-                id="obs-call"
-                className="input"
-                placeholder='e.g. "Area One straight!"'
-                value={destinationCall}
-                onChange={(e) => setDestinationCall(e.target.value)}
-              />
-            </div>
-          </div>
+            <div className="stack-3" style={{ marginTop: 14 }}>
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="obs-roadside" className="field-label">
+                    SIDE OF THE ROAD (WHERE RELEVANT)
+                  </label>
+                  <input
+                    id="obs-roadside"
+                    className="input"
+                    placeholder="e.g. City-bound service lane facing City Gate"
+                    value={roadSide}
+                    onChange={(e) => setRoadSide(e.target.value)}
+                  />
+                </div>
 
-          <div className="grid-2">
-            <div className="field-group">
-              <label htmlFor="obs-gesture" className="field-label">
-                HAND GESTURE (ONLY IF ACTUALLY OBSERVED)
-              </label>
-              <input
-                id="obs-gesture"
-                className="input"
-                placeholder="Leave blank if no gesture was observed"
-                value={handGestureDescription}
-                onChange={(e) => setHandGestureDescription(e.target.value)}
-              />
-            </div>
+                <div className="field-group">
+                  <label htmlFor="obs-call" className="field-label">
+                    DRIVER / CONDUCTOR DESTINATION CALL
+                  </label>
+                  <input
+                    id="obs-call"
+                    className="input"
+                    placeholder='e.g. "Area One straight!"'
+                    value={destinationCall}
+                    onChange={(e) => setDestinationCall(e.target.value)}
+                  />
+                </div>
+              </div>
 
-            <div className="field-group">
-              <label htmlFor="obs-transfer" className="field-label">
-                TRANSFER INSTRUCTIONS (IF APPLICABLE)
-              </label>
-              <input
-                id="obs-transfer"
-                className="input"
-                placeholder="e.g. Cross pedestrian bridge to north-bound bay"
-                value={transferInstructions}
-                onChange={(e) => setTransferInstructions(e.target.value)}
-              />
-            </div>
-          </div>
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="obs-gesture" className="field-label">
+                    HAND GESTURE (ONLY IF ACTUALLY OBSERVED)
+                  </label>
+                  <input
+                    id="obs-gesture"
+                    className="input"
+                    placeholder="Leave blank if no gesture was observed"
+                    value={handGestureDescription}
+                    onChange={(e) => setHandGestureDescription(e.target.value)}
+                  />
+                </div>
 
-          <div className="grid-2">
-            <div className="field-group">
-              <label htmlFor="obs-quoted" className="field-label">
-                FARE QUOTED (₦)
-              </label>
-              <input
-                id="obs-quoted"
-                className="input"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="e.g. 600"
-                value={fareQuoted}
-                onChange={(e) => setFareQuoted(e.target.value)}
-              />
-            </div>
+                <div className="field-group">
+                  <label htmlFor="obs-transfer" className="field-label">
+                    TRANSFER INSTRUCTIONS (IF APPLICABLE)
+                  </label>
+                  <input
+                    id="obs-transfer"
+                    className="input"
+                    placeholder="e.g. Cross pedestrian bridge to north-bound bay"
+                    value={transferInstructions}
+                    onChange={(e) => setTransferInstructions(e.target.value)}
+                  />
+                </div>
+              </div>
 
-            <div className="field-group">
-              <label htmlFor="obs-paid" className="field-label">
-                FARE ACTUALLY PAID (₦)
-              </label>
-              <input
-                id="obs-paid"
-                className="input"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="e.g. 500"
-                value={farePaid}
-                onChange={(e) => setFarePaid(e.target.value)}
-              />
-            </div>
-          </div>
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="obs-quoted" className="field-label">
+                    FARE QUOTED (₦)
+                  </label>
+                  <input
+                    id="obs-quoted"
+                    className="input"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="e.g. 600"
+                    value={fareQuoted}
+                    onChange={(e) => setFareQuoted(e.target.value)}
+                  />
+                </div>
 
-          <div className="grid-2">
-            <div className="field-group">
-              <label htmlFor="obs-date" className="field-label">
-                DATE OBSERVED
-              </label>
-              <input
-                id="obs-date"
-                className="input"
-                type="date"
-                value={observedDate}
-                onChange={(e) => setObservedDate(e.target.value)}
-              />
-            </div>
+                <div className="field-group">
+                  <label htmlFor="obs-evidence" className="field-label">
+                    EVIDENCE TYPE
+                  </label>
+                  <select
+                    id="obs-evidence"
+                    className="select"
+                    value={evidenceType}
+                    onChange={(e) => setEvidenceType(e.target.value as EvidenceType)}
+                  >
+                    <option value="personally_travelled">Personally travelled</option>
+                    <option value="observed">Observed at stop</option>
+                    <option value="reported">Reported by commuter</option>
+                  </select>
+                </div>
+              </div>
 
-            <div className="field-group">
-              <label htmlFor="obs-period" className="field-label">
-                TIME PERIOD
-              </label>
-              <select
-                id="obs-period"
-                className="select"
-                value={timePeriod}
-                onChange={(e) =>
-                  setTimePeriod(e.target.value as 'morning' | 'afternoon' | 'evening')
-                }
-              >
-                <option value="morning">Morning</option>
-                <option value="afternoon">Afternoon</option>
-                <option value="evening">Evening</option>
-              </select>
-            </div>
-          </div>
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="obs-date" className="field-label">
+                    DATE OBSERVED
+                  </label>
+                  <input
+                    id="obs-date"
+                    className="input"
+                    type="date"
+                    value={observedDate}
+                    onChange={(e) => setObservedDate(e.target.value)}
+                  />
+                </div>
 
-          <div className="grid-2">
-            <div className="field-group">
-              <label htmlFor="obs-wait" className="field-label">
-                WAIT TIME (MIN)
-              </label>
-              <input
-                id="obs-wait"
-                className="input"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="e.g. 8"
-                value={waitMin}
-                onChange={(e) => setWaitMin(e.target.value)}
-              />
-            </div>
-            <div className="field-group">
-              <label htmlFor="obs-ride" className="field-label">
-                RIDE TIME (MIN)
-              </label>
-              <input
-                id="obs-ride"
-                className="input"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="e.g. 25"
-                value={rideMin}
-                onChange={(e) => setRideMin(e.target.value)}
-              />
-            </div>
-          </div>
+                <div className="field-group">
+                  <label htmlFor="obs-period" className="field-label">
+                    TIME PERIOD
+                  </label>
+                  <select
+                    id="obs-period"
+                    className="select"
+                    value={timePeriod}
+                    onChange={(e) =>
+                      setTimePeriod(e.target.value as 'morning' | 'afternoon' | 'evening')
+                    }
+                  >
+                    <option value="morning">Morning</option>
+                    <option value="afternoon">Afternoon</option>
+                    <option value="evening">Evening</option>
+                  </select>
+                </div>
+              </div>
 
-          <div className="grid-2">
-            <div className="field-group">
-              <label htmlFor="obs-walk" className="field-label">
-                WALKING TIME TO / FROM STOP (MIN)
-              </label>
-              <input
-                id="obs-walk"
-                className="input"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                placeholder="e.g. 4"
-                value={walkMin}
-                onChange={(e) => setWalkMin(e.target.value)}
-              />
-            </div>
-            <div className="field-group">
-              <label htmlFor="obs-access" className="field-label">
-                ACCESSIBILITY / PUBLIC NOTES (OPTIONAL)
-              </label>
-              <input
-                id="obs-access"
-                className="input"
-                placeholder="e.g. High curb, pedestrian bridge stairs"
-                value={accessibilityNotes}
-                onChange={(e) => setAccessibilityNotes(e.target.value)}
-              />
-            </div>
-          </div>
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="obs-wait" className="field-label">
+                    WAIT TIME (MIN)
+                  </label>
+                  <input
+                    id="obs-wait"
+                    className="input"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="e.g. 8"
+                    value={waitMin}
+                    onChange={(e) => setWaitMin(e.target.value)}
+                  />
+                </div>
+                <div className="field-group">
+                  <label htmlFor="obs-ride" className="field-label">
+                    RIDE TIME (MIN)
+                  </label>
+                  <input
+                    id="obs-ride"
+                    className="input"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="e.g. 25"
+                    value={rideMin}
+                    onChange={(e) => setRideMin(e.target.value)}
+                  />
+                </div>
+              </div>
 
-          <div className="field-group">
-            <label htmlFor="obs-notes" className="field-label">
-              OTHER PUBLIC OBSERVATIONS (OPTIONAL)
-            </label>
-            <textarea
-              id="obs-notes"
-              className="textarea"
-              placeholder="Any traffic pattern, rain surge, or helpful landmark detail..."
-              value={additionalNotes}
-              onChange={(e) => setAdditionalNotes(e.target.value)}
-            />
-          </div>
+              <div className="grid-2">
+                <div className="field-group">
+                  <label htmlFor="obs-walk" className="field-label">
+                    WALKING TIME TO / FROM STOP (MIN)
+                  </label>
+                  <input
+                    id="obs-walk"
+                    className="input"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    placeholder="e.g. 4"
+                    value={walkMin}
+                    onChange={(e) => setWalkMin(e.target.value)}
+                  />
+                </div>
+                <div className="field-group">
+                  <label htmlFor="obs-access" className="field-label">
+                    ACCESSIBILITY / PUBLIC NOTES (OPTIONAL)
+                  </label>
+                  <input
+                    id="obs-access"
+                    className="input"
+                    placeholder="e.g. High curb, pedestrian bridge stairs"
+                    value={accessibilityNotes}
+                    onChange={(e) => setAccessibilityNotes(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="obs-notes" className="field-label">
+                  OTHER PUBLIC OBSERVATIONS (OPTIONAL)
+                </label>
+                <textarea
+                  id="obs-notes"
+                  className="textarea"
+                  placeholder="Any traffic pattern, rain surge, or helpful landmark detail..."
+                  value={additionalNotes}
+                  onChange={(e) => setAdditionalNotes(e.target.value)}
+                />
+              </div>
+            </div>
+          </details>
 
           {formError && (
             <p className="error-text" role="alert">
@@ -784,10 +802,19 @@ export const CommunityPage: React.FC = () => {
             </p>
           )}
 
-          <div>
+          <div className="row-wrap" style={{ gap: 10 }}>
             <button type="submit" className="btn btn--primary">
               {user ? 'Submit observation to Waka team →' : 'Save observation draft locally'}
             </button>
+            {!user && (
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={() => void signInWithGoogle()}
+              >
+                Sign in &amp; send (keeps your form)
+              </button>
+            )}
           </div>
         </form>
       )}

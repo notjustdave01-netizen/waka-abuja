@@ -202,9 +202,16 @@ export const FareCheckTool: React.FC = () => {
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <span className="helper-text" style={{ display: 'block' }}>
-                {activeSegment.fare.observationCount} reports · checked {formatShortDate(activeSegment.fare.lastCheckedDate)}
-              </span>
+              {preferences.dataMode === 'demo' ? (
+                <span className="helper-text" style={{ display: 'block' }}>
+                  Demo estimate — not field-verified
+                </span>
+              ) : (
+                <span className="helper-text" style={{ display: 'block' }}>
+                  {activeSegment.fare.observationCount} reports · checked{' '}
+                  {formatShortDate(activeSegment.fare.lastCheckedDate)}
+                </span>
+              )}
               <span className="helper-text">
                 {period === 'peak'
                   ? `Off-peak: ${formatNairaRange(activeSegment.fare.offPeak.minNgn, activeSegment.fare.offPeak.maxNgn)}`

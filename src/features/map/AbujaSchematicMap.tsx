@@ -28,7 +28,7 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
 }) => {
   const { promotedVerifiedSegments } = useWaka();
   const [zoom, setZoom] = useState(1);
-  const [focusedOnJourney, setFocusedOnJourney] = useState(false);
+  const [focusedOnJourney, setFocusedOnJourney] = useState(true);
   const [selectedLocId, setSelectedLocId] = useState<string | null>(null);
   const [modeFilter, setModeFilter] = useState<'all' | 'bus' | 'shuttle' | 'keke'>('all');
 
@@ -175,6 +175,7 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
             const to = STOP_BY_ID.get(seg.toStopId);
             if (!from || !to) return null;
             const isHighlighted = activeLegKeys.has(seg.id);
+            if (focusedOnJourney && selectedJourney && !isHighlighted) return null;
             const dimmed = Boolean(selectedJourney) && !isHighlighted;
             const offset = seg.mode === 'shuttle' ? 5 : seg.mode === 'keke' ? -5 : 0;
 
@@ -224,6 +225,9 @@ export const AbujaSchematicMap: React.FC<AbujaSchematicMapProps> = ({
             const isSelected = selectedLocId === loc.id;
             const hasActiveStop = loc.stopIds.some((id) => activeStopIds.has(id));
             const isTransferLoc = loc.stopIds.some((id) => transferStopIds.has(id));
+            if (focusedOnJourney && selectedJourney && !isOrigin && !isDest && !hasActiveStop && !isTransferLoc) {
+              return null;
+            }
 
             return (
               <g

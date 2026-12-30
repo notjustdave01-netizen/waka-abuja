@@ -89,25 +89,47 @@ export function formatShortDate(iso: string): string {
 }
 
 /**
- * Practical Abuja cash-change helper: suggests smaller Naira notes to hold ready
- * so commuters aren't stuck arguing with drivers/conductors over ₦1,000 change.
+ * Practical Abuja cash-change helper: calculates an exact mix of smaller Nigerian Naira notes
+ * that covers the upper fare bound without forcing a driver to break a single ₦1,000 note.
  */
 export function suggestChangeBreakdown(minNgn: number, maxNgn: number): string {
-  const target = Math.max(minNgn, maxNgn);
+  const target = Math.ceil(Math.max(minNgn, maxNgn) / 50) * 50;
   if (target <= 0) return '';
-  if (target <= 200) {
-    return 'Hold ₦100 or ₦200 notes ready — avoid handing over ₦1,000 for a short ride.';
+
+  // Keep at least ₦500–₦1,000 of the total broken into smaller denominations (₦500/₦200/₦100/₦50)
+  const parts: string[] = [];
+  let remaining = target;
+
+  if (remaining >= 1200) {
+    const kNotes = Math.floor((remaining - 200) / 1000);
+    if (kNotes > 0) {
+      parts.push(`${kNotes}×₦1,000`);
+      remaining -= kNotes * 1000;
+    }
   }
-  if (target <= 500) {
-    return 'Hold ₦500 or 2×₦200 + ₦100 ready before boarding so you don’t wait for change.';
+
+  // Break up to ₦1,000 using ₦500 + ₦200 + ₦100 + ₦50 so commuter can pay any amount in [min, max]
+  if (remaining >= 700) {
+    parts.push('₦500');
+    remaining -= 500;
   }
-  if (target <= 900) {
-    return 'Hold ₦500 + ₦200 notes (or ₦100s) ready so you can pay exact fare across legs.';
+  const twoHundreds = Math.floor(remaining / 200);
+  if (twoHundreds > 0) {
+    parts.push(twoHundreds === 1 ? '₦200' : `${twoHundreds}×₦200`);
+    remaining -= twoHundreds * 200;
   }
-  const thousands = Math.floor(target / 1000);
-  const rem = target - thousands * 1000;
-  if (rem === 0) {
-    return `Hold ${thousands}×₦1,000 plus a few ₦100/₦200 notes if paying per leg.`;
+  const hundreds = Math.floor(remaining / 100);
+  if (hundreds > 0) {
+    parts.push(hundreds === 1 ? '₦100' : `${hundreds}×₦100`);
+    remaining -= hundreds * 100;
   }
-  return `Hold ${thousands}×₦1,000 + smaller notes (₦500 / ₦200 / ₦100) to cover up to ${formatNaira(target)} cleanly.`;
+  if (remaining >= 50) {
+    parts.push('₦50');
+  }
+
+  const mix = parts.join(' + ');
+  return `Hold ${mix} (${formatNaira(target)} in smaller notes) so you can pay ${formatNairaRange(
+    minNgn,
+    maxNgn
+  )} without waiting for change.`;
 }

@@ -59,7 +59,7 @@ export const STREET_SMART_GUIDE: GuideCard[] = [
       'Bus: Lowest per-person fare on major corridors (Airport Road, Kubwa Express, Wuse–Area 1). Slower due to frequent stops.',
       'Shuttle: Faster shared cars or minivans running "along" major roads. Moderate fare, shorter wait.',
       'Keke (tricycle): Short inner-district feeder trips (e.g., inside Jabi, Utako, or estate links). Restricted from major expressways.',
-      'Car-hailing: Separate per-vehicle door-to-door option via external apps (Bolt, Uber, inDrive). Waka shows estimates only and does not book rides.',
+      'Car-hailing: Separate per-vehicle door-to-door option via external apps (Bolt, inDrive). Waka shows estimates only and does not book rides.',
     ],
   },
   {

@@ -121,7 +121,7 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
           ← Back to results
         </button>
         <span className={`badge ${journey.dataset === 'demo' ? 'badge--demo' : 'badge--balanced'}`}>
-          {journey.dataset === 'demo' ? 'Demo route' : 'Verified route'}
+          {journey.dataset === 'demo' ? 'Demo route — do not travel with this' : 'Verified route'}
         </span>
       </div>
 
@@ -394,10 +394,14 @@ export const JourneyDetail: React.FC<JourneyDetailProps> = ({ journey, onBack })
                       Paid: {formatNairaRange(leg.paidMinNgn, leg.paidMaxNgn)}
                     </span>
                   )}
-                  <span>
-                    {leg.observationCount} observation{leg.observationCount === 1 ? '' : 's'}
-                  </span>
-                  <span>Checked {formatShortDate(leg.lastVerifiedDate)}</span>
+                  {journey.dataset === 'verified' && (
+                    <>
+                      <span>
+                        {leg.observationCount} observation{leg.observationCount === 1 ? '' : 's'}
+                      </span>
+                      <span>Checked {formatShortDate(leg.lastVerifiedDate)}</span>
+                    </>
+                  )}
                 </div>
                 {leg.bargainingTip && (
                   <p className="helper-text" style={{ marginTop: 6 }}>

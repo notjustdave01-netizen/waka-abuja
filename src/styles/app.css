@@ -1438,6 +1438,21 @@ body {
     background-color var(--dur-normal) var(--ease-standard);
 }
 
+.card.card--subtle {
+  background: var(--waka-surface-subtle);
+}
+
+.card.card--forest {
+  background: var(--waka-forest);
+  color: var(--waka-on-dark);
+  border-color: var(--waka-midnight);
+}
+
+.card.card--forest h2,
+.card.card--forest h3 {
+  color: var(--waka-on-dark);
+}
+
 .planner-form-card {
   box-shadow: var(--shadow-sm);
   border-color: var(--waka-border-strong);
@@ -1517,6 +1532,8 @@ body {
   border-radius: var(--radius-md);
   border: 1px solid var(--waka-border);
   gap: 4px;
+  flex-wrap: wrap;
+  overflow-x: visible;
 }
 
 .tab-btn {

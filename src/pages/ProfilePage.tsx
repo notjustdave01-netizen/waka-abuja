@@ -638,6 +638,27 @@ export const ProfilePage: React.FC = () => {
         )}
       </section>
 
+      {/* Privacy & Data Notice */}
+      <section className="card card--subtle stack-2" aria-label="Privacy and data notice">
+        <h2 style={{ fontSize: '1.05rem' }}>Privacy &amp; Your Data</h2>
+        <p className="helper-text">
+          <strong>On-device only:</strong> Your trusted safety contact name/WhatsApp number,
+          Home/Work shortcuts, and offline saved trips stay on this device and are never uploaded
+          without your action.
+        </p>
+        <p className="helper-text">
+          <strong>Cloud sync &amp; fieldwork:</strong> If you sign in with Google, your display
+          name, email, preferences, saved routes, and community observations sync to Google
+          Firestore. Anonymous community route observations contain no personal contact details and
+          are moderated before publication.
+        </p>
+        <p className="helper-text">
+          <strong>Deletion:</strong> Tap <em>Clear all local data</em> above to wipe this device
+          immediately. To request deletion of your synced cloud records, email the pilot owner at{' '}
+          <a href="mailto:notjustdave01@gmail.com">notjustdave01@gmail.com</a>.
+        </p>
+      </section>
+
       {/* Private Pilot Strategy Info */}
       <section className="card card--subtle stack-2" aria-label="Abuja private pilot criteria">
         <h2 style={{ fontSize: '1.05rem' }}>Abuja Private Pilot (v3.0)</h2>
