@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { STREET_SMART_GUIDE, type GuideCard } from '../data/streetGuide';
 import { AbujaHubsDirectory } from '../features/explore/AbujaHubsDirectory';
@@ -6,6 +6,10 @@ import { CalloutPhrasebook } from '../features/explore/CalloutPhrasebook';
 import { FareCheckTool } from '../features/explore/FareCheckTool';
 import { AbujaSchematicMap } from '../features/map/AbujaSchematicMap';
 import { useWaka } from '../storage/WakaContext';
+
+const AbujaDistrictMap = React.lazy(() =>
+  import('../features/map/AbujaDistrictMap').then((m) => ({ default: m.AbujaDistrictMap }))
+);
 
 const GuideDiagram: React.FC<{ type?: GuideCard['diagramType'] }> = ({ type }) => {
   if (!type) return null;
@@ -72,6 +76,8 @@ export const ExplorePage: React.FC = () => {
       : 'map'
   );
 
+  const [mapView, setMapView] = useState<'schematic' | 'osm'>('schematic');
+
   const selectTab = (next: 'map' | 'hubs' | 'farecheck' | 'calls' | 'guide') => {
     setTab(next);
     setSearchParams(next === 'map' ? {} : { tab: next }, { replace: true });
@@ -137,19 +143,54 @@ export const ExplorePage: React.FC = () => {
 
       {tab === 'map' && (
         <div className="stack-4">
-          <AbujaSchematicMap
-            dataMode={preferences.dataMode}
-            onSelectLocationForPlan={(locId) => navigate(`/?to=${encodeURIComponent(locId)}`)}
-          />
-          <div className="card card--subtle">
-            <h2 style={{ fontSize: '1.05rem', marginBottom: 6 }}>Why a schematic diagram?</h2>
-            <p className="helper-text">
-              Verified street-by-street GPS traces have not yet been collected for Abuja’s informal
-              corridors. Rather than drawing invented lines over real streets and pretending they
-              are verified directions, Waka displays an honest schematic transit topology until
-              field geometry is confirmed.
-            </p>
+          <div className="row-wrap" role="group" aria-label="Map view mode" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className={`chip${mapView === 'schematic' ? ' chip--active' : ''}`}
+              aria-pressed={mapView === 'schematic'}
+              onClick={() => setMapView('schematic')}
+            >
+              Schematic Transit Map
+            </button>
+            <button
+              type="button"
+              className={`chip${mapView === 'osm' ? ' chip--active' : ''}`}
+              aria-pressed={mapView === 'osm'}
+              onClick={() => setMapView('osm')}
+            >
+              Abuja Street Map (OSM)
+            </button>
           </div>
+
+          {mapView === 'schematic' ? (
+            <>
+              <AbujaSchematicMap
+                dataMode={preferences.dataMode}
+                onSelectLocationForPlan={(locId) => navigate(`/?to=${encodeURIComponent(locId)}`)}
+              />
+              <div className="card card--subtle">
+                <h2 style={{ fontSize: '1.05rem', marginBottom: 6 }}>Why a schematic diagram?</h2>
+                <p className="helper-text">
+                  Verified street-by-street GPS traces have not yet been collected for Abuja’s
+                  informal corridors. Rather than drawing invented lines over real streets and
+                  pretending they are verified directions, Waka displays an honest schematic transit
+                  topology until field geometry is confirmed.
+                </p>
+              </div>
+            </>
+          ) : (
+            <Suspense
+              fallback={
+                <div className="card">
+                  <p className="helper-text">Loading OpenStreetMap Abuja reference map…</p>
+                </div>
+              }
+            >
+              <AbujaDistrictMap
+                onSelectLocationForPlan={(locId) => navigate(`/?to=${encodeURIComponent(locId)}`)}
+              />
+            </Suspense>
+          )}
         </div>
       )}
 

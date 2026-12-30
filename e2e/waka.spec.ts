@@ -55,8 +55,10 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     await page.goto('/explore');
     await expect(page.getByRole('heading', { name: /explore abuja/i })).toBeVisible();
 
-    // Map mode filter pill
+    // Map mode filter pill + lazy OSM Abuja Street Map toggle
     await page.getByRole('button', { name: /^bus$/i }).click();
+    await page.getByRole('button', { name: /abuja street map \(osm\)/i }).click();
+    await expect(page.getByRole('heading', { name: /abuja street reference map/i })).toBeVisible();
 
     // Hubs & Departures directory
     await page.getByRole('tab', { name: /hubs & departures/i }).click();
@@ -78,12 +80,14 @@ test.describe('Waka 3.0 E2E journeys & responsive layout', () => {
     await page.getByRole('tab', { name: /street-smart guide/i }).click();
     await expect(page.getByText(/bus vs shuttle vs keke/i)).toBeVisible();
 
-    // Community -> Field Scout (Live) + Pilot Corridor Verification Tracker + WhatsApp Invite
+    // Community -> Field Scout (Live) + Pilot Corridor Verification Tracker + WhatsApp Invite + Review Rollup
     await page.goto('/community');
     await page.getByRole('tab', { name: /field scout/i }).click();
     await expect(page.getByRole('heading', { name: /live field scout stopwatch/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /pilot corridor verification tracker/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /invite an abuja commuter to test/i })).toBeVisible();
+    await page.getByRole('tab', { name: /pilot review workspace/i }).click();
+    await expect(page.getByRole('heading', { name: /corridor intelligence rollup/i })).toBeVisible();
 
     await page.goto('/saved');
     await page.getByRole('tab', { name: /weekly & monthly calculator/i }).click();

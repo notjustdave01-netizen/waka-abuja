@@ -84,7 +84,8 @@ describe('Waka 3.0 App integration flows', () => {
 
     // Open Pilot Review Workspace tab
     await user.click(screen.getByRole('tab', { name: /pilot review workspace/i }));
-    expect(await screen.findByText(/utako → gwarinpa/i)).toBeInTheDocument();
+    const matches = await screen.findAllByText(/utako → gwarinpa/i);
+    expect(matches.length).toBeGreaterThanOrEqual(1);
 
     const statusSelect = screen.getByLabelText(/review status/i);
     await user.selectOptions(statusSelect, 'reviewed');

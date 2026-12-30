@@ -8,16 +8,19 @@ import {
   deleteCloudCorridorAlert,
   deleteCloudJourney,
   deleteCloudObservation,
+  deleteGuestSubmission,
   postCloudCorridorAlert,
   saveCloudIssue,
   saveCloudJourney,
   saveCloudObservation,
   saveCloudTripFeedback,
   saveCloudUserProfile,
+  submitGuestCloudObservation,
   subscribeCloudCorridorAlerts,
   subscribeCloudObservations,
   subscribeCloudSavedJourneys,
   subscribeCloudUserProfile,
+  subscribeGuestSubmissions,
 } from '../firebase/cloudSync';
 import {
   auth,
@@ -91,7 +94,10 @@ interface WakaContextValue {
   clearRecents: () => Promise<void>;
 
   observations: CommunityObservation[];
+  guestSubmissions: CommunityObservation[];
   saveObservation: (obs: CommunityObservation) => Promise<boolean>;
+  promoteGuestSubmission: (obs: CommunityObservation) => Promise<void>;
+  dismissGuestSubmission: (id: string) => Promise<void>;
   setObservationStatus: (
     id: string,
     status: VerificationStatus,
@@ -149,6 +155,7 @@ export const WakaProvider: React.FC<{
   const [savedJourneys, setSavedJourneys] = useState<SavedJourneyRecord[]>([]);
   const [recentSearches, setRecentSearches] = useState<RecentSearchRecord[]>([]);
   const [observations, setObservations] = useState<CommunityObservation[]>([]);
+  const [guestSubmissions, setGuestSubmissions] = useState<CommunityObservation[]>([]);
   const [issues, setIssues] = useState<IssueReport[]>([]);
   const [pilotEvents, setPilotEvents] = useState<PilotEvent[]>([]);
   const [tripFeedback, setTripFeedback] = useState<TripFeedback[]>([]);
@@ -241,16 +248,19 @@ export const WakaProvider: React.FC<{
     let unsubSaved: (() => void) | null = null;
     let unsubObs: (() => void) | null = null;
     let unsubAlerts: (() => void) | null = null;
+    let unsubGuestSubs: (() => void) | null = null;
 
     const cleanupSubs = () => {
       unsubProfile?.();
       unsubSaved?.();
       unsubObs?.();
       unsubAlerts?.();
+      unsubGuestSubs?.();
       unsubProfile = null;
       unsubSaved = null;
       unsubObs = null;
       unsubAlerts = null;
+      unsubGuestSubs = null;
     };
 
     const unsubAuth = onAuthStateChanged(auth, (nextUser) => {
@@ -261,6 +271,7 @@ export const WakaProvider: React.FC<{
       if (!nextUser) {
         setCloudSyncStatus('local');
         setCorridorAlerts([]);
+        setGuestSubmissions([]);
         return;
       }
 
@@ -351,6 +362,14 @@ export const WakaProvider: React.FC<{
         },
         onErr
       );
+
+      if (isPilotAdminUser(nextUser)) {
+        unsubGuestSubs = subscribeGuestSubmissions(
+          nextUser,
+          (subs) => setGuestSubmissions(subs),
+          onErr
+        );
+      }
     });
 
     return () => {
@@ -554,6 +573,8 @@ export const WakaProvider: React.FC<{
         setObservations(updated);
         if (user) {
           void saveCloudObservation(user, obs).catch(() => {});
+        } else if (isOnline) {
+          void submitGuestCloudObservation(obs).catch(() => {});
         }
         return true;
       } catch {
@@ -561,7 +582,44 @@ export const WakaProvider: React.FC<{
         return false;
       }
     },
-    [repository, user]
+    [repository, user, isOnline]
+  );
+
+  const promoteGuestSubmission = useCallback(
+    async (sub: CommunityObservation) => {
+      if (!user || !isPilotAdmin) return;
+      const now = new Date().toISOString();
+      const approvedObs: CommunityObservation = {
+        ...sub,
+        id: `obs-approved-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        updatedAt: now,
+        status: 'approved',
+      };
+      try {
+        await repository.upsertObservation(approvedObs);
+        const updated = await repository.listObservations();
+        setObservations(updated);
+        await saveCloudObservation(user, approvedObs);
+        await deleteGuestSubmission(sub.id);
+        setGuestSubmissions((prev) => prev.filter((g) => g.id !== sub.id));
+      } catch {
+        setStorageError('Could not promote guest submission.');
+      }
+    },
+    [repository, user, isPilotAdmin]
+  );
+
+  const dismissGuestSubmission = useCallback(
+    async (id: string) => {
+      if (!user || !isPilotAdmin) return;
+      try {
+        await deleteGuestSubmission(id);
+        setGuestSubmissions((prev) => prev.filter((g) => g.id !== id));
+      } catch {
+        setStorageError('Could not dismiss guest submission.');
+      }
+    },
+    [user, isPilotAdmin]
   );
 
   const setObservationStatus = useCallback(
@@ -785,7 +843,10 @@ export const WakaProvider: React.FC<{
       recordSearch,
       clearRecents,
       observations,
+      guestSubmissions,
       saveObservation,
+      promoteGuestSubmission,
+      dismissGuestSubmission,
       setObservationStatus,
       deleteObservation,
       promotedVerifiedSegments: promotion.segments,
@@ -832,7 +893,10 @@ export const WakaProvider: React.FC<{
       recordSearch,
       clearRecents,
       observations,
+      guestSubmissions,
       saveObservation,
+      promoteGuestSubmission,
+      dismissGuestSubmission,
       setObservationStatus,
       deleteObservation,
       promotion,

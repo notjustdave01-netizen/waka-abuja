@@ -55,8 +55,32 @@ export const FieldScoutStopwatch: React.FC = () => {
   const [farePaid, setFarePaid] = useState('');
   const [roadSide, setRoadSide] = useState('');
   const [notes, setNotes] = useState('');
+  const [gpsPin, setGpsPin] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleCaptureGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setErrorMessage('Browser geolocation is not available on this device.');
+      return;
+    }
+    setStatusMessage('Capturing boarding landmark GPS…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(5);
+        const lng = pos.coords.longitude.toFixed(5);
+        const acc = Math.round(pos.coords.accuracy);
+        const pin = `GPS ${lat}, ${lng} (±${acc}m)`;
+        setGpsPin(pin);
+        setStatusMessage(`Captured ${pin} — will be attached to this scout report.`);
+        setErrorMessage(null);
+      },
+      () => {
+        setErrorMessage('Could not capture GPS (permission denied or unavailable). Optional — you can still save without GPS.');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
 
   useEffect(() => {
     if (phase !== 'waiting' && phase !== 'riding') return;
@@ -140,9 +164,13 @@ export const FieldScoutStopwatch: React.FC = () => {
       timePeriod: getTimePeriodNow(),
       evidenceType: 'personally_travelled',
       accessibilityNotes: '',
-      additionalNotes: notes.trim()
-        ? `[Live Field Scout] ${notes.trim()}`
-        : '[Live Field Scout] Timed live on corridor.',
+      additionalNotes: [
+        '[Live Field Scout]',
+        gpsPin ? `[${gpsPin}]` : '',
+        notes.trim() || 'Timed live on corridor.',
+      ]
+        .filter(Boolean)
+        .join(' '),
       status: 'submitted_for_review',
     });
 
@@ -154,6 +182,7 @@ export const FieldScoutStopwatch: React.FC = () => {
       setFarePaid('');
       setDestinationCall('');
       setNotes('');
+      setGpsPin(null);
       setStatusMessage(
         `Saved ${originLoc.name} → ${destLoc.name} (${modeLabel(mode)}, ₦${paidNum}, ${waitMinutes}m wait, ${rideMinutes}m ride) to Pilot Review Workspace!`
       );
@@ -307,6 +336,13 @@ export const FieldScoutStopwatch: React.FC = () => {
               Reset timer
             </button>
           )}
+          <button
+            type="button"
+            className="btn btn--outline btn--sm"
+            onClick={handleCaptureGps}
+          >
+            {gpsPin ? `✓ ${gpsPin}` : '📍 Capture Boarding GPS (optional)'}
+          </button>
         </div>
 
         {/* Quick Field Inputs */}

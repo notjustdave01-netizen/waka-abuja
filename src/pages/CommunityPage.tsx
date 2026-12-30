@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ABUJA_LOCATIONS, BOARDING_STOPS, LOCATION_BY_ID, STOP_BY_ID } from '../data/locations';
 import { formatNaira, formatShortDate, modeLabel, statusLabel } from '../engine/format';
 import { FieldScoutStopwatch } from '../features/community/FieldScoutStopwatch';
+import { PilotAdminAnalytics } from '../features/community/PilotAdminAnalytics';
 import { PilotInviteCard } from '../features/community/PilotInviteCard';
 import {
   observationsToCsv,
@@ -40,7 +41,10 @@ export const CommunityPage: React.FC = () => {
   const navigate = useNavigate();
   const {
     observations,
+    guestSubmissions,
     saveObservation,
+    promoteGuestSubmission,
+    dismissGuestSubmission,
     setObservationStatus,
     deleteObservation,
     promotedVerifiedSegments,
@@ -907,6 +911,14 @@ export const CommunityPage: React.FC = () => {
 
         return (
           <section aria-label="Local pilot owner review workspace" className="stack-4">
+            <PilotAdminAnalytics
+              observations={observations}
+              guestSubmissions={guestSubmissions}
+              isPilotAdmin={isPilotAdmin}
+              onPromoteGuestSubmission={promoteGuestSubmission}
+              onDismissGuestSubmission={dismissGuestSubmission}
+            />
+
             <div className="card card--subtle stack-3">
               <div className="row-between">
                 <div>

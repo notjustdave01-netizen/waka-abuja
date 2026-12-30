@@ -4,6 +4,7 @@ import {
   doc,
   onSnapshot,
   query,
+  serverTimestamp,
   setDoc,
   where,
   type Unsubscribe,
@@ -463,3 +464,116 @@ export function subscribeCloudCorridorAlerts(
     }
   );
 }
+
+/* ---------- Anonymous Guest Pilot Intake (/guestSubmissions/{subId}) ---------- */
+
+export async function submitGuestCloudObservation(obs: CommunityObservation): Promise<boolean> {
+  if (!db) return false;
+  const subId = (obs.id.startsWith('guest-') ? obs.id : `guest-${obs.id}`).slice(0, 120);
+  const createdIso = obs.createdAt.slice(0, 40);
+  const payload: Record<string, unknown> = {
+    id: subId,
+    source: 'guest_pilot',
+    createdAt: createdIso,
+    updatedAt: createdIso,
+    serverCreatedAt: serverTimestamp(),
+    originName: obs.originName.slice(0, 100),
+    destinationName: obs.destinationName.slice(0, 100),
+    mode: obs.mode,
+    boardingLandmark: obs.boardingLandmark.slice(0, 200),
+    alightingLandmark: obs.alightingLandmark.slice(0, 200),
+    roadSide: obs.roadSide.slice(0, 200),
+    transferInstructions: obs.transferInstructions.slice(0, 300),
+    destinationCall: obs.destinationCall.slice(0, 120),
+    handGestureDescription: obs.handGestureDescription.slice(0, 200),
+    fareQuotedNgn: obs.fareQuotedNgn,
+    farePaidNgn: obs.farePaidNgn,
+    waitMinutes: obs.waitMinutes,
+    rideMinutes: obs.rideMinutes,
+    walkMinutes: obs.walkMinutes,
+    observedDate: obs.observedDate.slice(0, 20),
+    timePeriod: obs.timePeriod,
+    evidenceType: obs.evidenceType,
+    accessibilityNotes: obs.accessibilityNotes.slice(0, 300),
+    additionalNotes: obs.additionalNotes.slice(0, 500),
+    status: 'submitted_for_review',
+  };
+  if (obs.originLocationId) payload.originLocationId = obs.originLocationId.slice(0, 80);
+  if (obs.destinationLocationId) payload.destinationLocationId = obs.destinationLocationId.slice(0, 80);
+  if (obs.fromStopId) payload.fromStopId = obs.fromStopId.slice(0, 80);
+  if (obs.toStopId) payload.toStopId = obs.toStopId.slice(0, 80);
+
+  try {
+    await setDoc(doc(db, 'guestSubmissions', subId), payload);
+    return true;
+  } catch {
+    // Offline or blocked — local IndexedDB draft is already safely saved
+    return false;
+  }
+}
+
+export function subscribeGuestSubmissions(
+  user: User,
+  onData: (obs: CommunityObservation[]) => void,
+  onError: (msg: string) => void
+): Unsubscribe {
+  if (!db || !isPilotAdminUser(user)) return () => {};
+  return onSnapshot(
+    collection(db, 'guestSubmissions'),
+    (snap) => {
+      const list: CommunityObservation[] = snap.docs.map((ds) => {
+        const d = ds.data();
+        return {
+          id: String(d.id ?? ds.id),
+          createdAt: String(d.createdAt ?? ''),
+          updatedAt: String(d.updatedAt ?? ''),
+          originName: String(d.originName ?? ''),
+          destinationName: String(d.destinationName ?? ''),
+          originLocationId: typeof d.originLocationId === 'string' ? d.originLocationId : undefined,
+          destinationLocationId:
+            typeof d.destinationLocationId === 'string' ? d.destinationLocationId : undefined,
+          fromStopId: typeof d.fromStopId === 'string' ? d.fromStopId : undefined,
+          toStopId: typeof d.toStopId === 'string' ? d.toStopId : undefined,
+          mode: (d.mode as CommunityObservation['mode']) ?? 'bus',
+          boardingLandmark: String(d.boardingLandmark ?? ''),
+          alightingLandmark: String(d.alightingLandmark ?? ''),
+          roadSide: String(d.roadSide ?? ''),
+          transferInstructions: String(d.transferInstructions ?? ''),
+          destinationCall: String(d.destinationCall ?? ''),
+          handGestureDescription: String(d.handGestureDescription ?? ''),
+          fareQuotedNgn: typeof d.fareQuotedNgn === 'number' ? d.fareQuotedNgn : null,
+          farePaidNgn: typeof d.farePaidNgn === 'number' ? d.farePaidNgn : null,
+          waitMinutes: typeof d.waitMinutes === 'number' ? d.waitMinutes : null,
+          rideMinutes: typeof d.rideMinutes === 'number' ? d.rideMinutes : null,
+          walkMinutes: typeof d.walkMinutes === 'number' ? d.walkMinutes : null,
+          observedDate: String(d.observedDate ?? ''),
+          timePeriod: (d.timePeriod as CommunityObservation['timePeriod']) ?? 'morning',
+          evidenceType: (d.evidenceType as CommunityObservation['evidenceType']) ?? 'observed',
+          accessibilityNotes: String(d.accessibilityNotes ?? ''),
+          additionalNotes: String(d.additionalNotes ?? ''),
+          status: 'submitted_for_review',
+        };
+      });
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onData(list);
+    },
+    (err) => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, 'guestSubmissions');
+      } catch (e) {
+        onError(e instanceof Error ? e.message : String(e));
+      }
+    }
+  );
+}
+
+export async function deleteGuestSubmission(id: string): Promise<void> {
+  if (!db) return;
+  const path = `guestSubmissions/${id}`;
+  try {
+    await deleteDoc(doc(db, 'guestSubmissions', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
